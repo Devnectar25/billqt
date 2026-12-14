@@ -324,18 +324,23 @@ export function Expenses({ user }) {
             </div>
             <div className="exp-table-wrap">
               <table className="exp-table">
-                <thead><tr><th className="l">{t("expenses.monthCol", "Month")}</th><th>{t("expenses.expensesWord", "Expenses")}</th><th>{t("expenses.sales", "Sales")}</th><th>{t("expenses.leftShort", "Left")}</th><th className="l">{t("expenses.topCategory", "Biggest")}</th></tr></thead>
+                <thead><tr><th className="l">{t("expenses.monthCol", "Month")}</th><th>{t("expenses.expensesWord", "Expenses")}</th><th>{t("expenses.sales", "Sales")}</th><th>{t("expenses.leftShort", "Left")}</th><th className="l top">{t("expenses.topCategory", "Biggest")}</th></tr></thead>
                 <tbody>
                   {year.months.filter((m) => !m.future).map((m) => (
                     <tr key={m.month} onClick={() => { setView("month"); setMonth(m.month); setFilter("all") }}>
-                      <td className="l"><b>{monthName(m.month)}</b></td>
+                      <td className="l">
+                        <b className="long">{monthName(m.month)}</b>
+                        {/* phones: short month, with the biggest category under it instead of in its own column */}
+                        <b className="short">{monthName(m.month, false)}</b>
+                        {m.top_category && <small className="short">{catLabel(m.top_category)}</small>}
+                      </td>
                       <td>{money(m.expenses)}</td>
                       <td>{money(m.sales)}</td>
                       <td className={m.left >= 0 ? "good" : "bad"}>{money(m.left)}</td>
-                      <td className="l">{m.top_category ? catLabel(m.top_category) : "—"}</td>
+                      <td className="l top">{m.top_category ? catLabel(m.top_category) : "—"}</td>
                     </tr>
                   ))}
-                  <tr className="total"><td className="l"><b>{t("expenses.total", "Total")}</b></td><td><b>{money(year.total)}</b></td><td><b>{money(year.sales)}</b></td><td className={year.left >= 0 ? "good" : "bad"}><b>{money(year.left)}</b></td><td /></tr>
+                  <tr className="total"><td className="l"><b>{t("expenses.total", "Total")}</b></td><td><b>{money(year.total)}</b></td><td><b>{money(year.sales)}</b></td><td className={year.left >= 0 ? "good" : "bad"}><b>{money(year.left)}</b></td><td className="top" /></tr>
                 </tbody>
               </table>
             </div>

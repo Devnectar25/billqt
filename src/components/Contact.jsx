@@ -160,8 +160,8 @@ export function Contact({ setView, setShowAuth, user }) {
       badgeClass: "badge-email",
       title: t("contact.emailTitle", "Email Support"),
       description: t("contact.emailDesc", "Send us your queries and receive a comprehensive reply within 24 hours."),
-      actionText: "support@slipzen.com",
-      actionLink: "mailto:support@slipzen.com",
+      actionText: "support@billqt.com",
+      actionLink: "mailto:support@billqt.com",
       btnClass: "channel-btn-email",
       chevronColor: "#0284c7"
     },

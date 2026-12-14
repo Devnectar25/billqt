@@ -103,6 +103,7 @@
 .exp-table td.good { color: #15803d; }
 .exp-table td.bad { color: #b91c1c; }
 .exp-table tr.total td { border-top: 2px solid #eef2f7; }
+.exp-table .short { display: none; }
 
 /* form */
 .exp-modal-back { position: fixed; inset: 0; z-index: 1200; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; padding: 1rem; }
@@ -142,4 +143,18 @@
   .exp-chips button { min-height: 0 !important; height: 30px; }
   .exp-row .exp-icon { min-height: 0 !important; width: 32px; height: 32px; }
   .exp-modes button { min-height: 0 !important; height: 34px; }
+}
+
+/* phones: the month table fits the card, without scrolling sideways */
+@media (max-width: 640px) {
+  .exp-chart { gap: 2px; height: 160px; }
+  .exp-col { min-width: 0; }
+  .exp-col span { font-size: 0.62rem; }
+  .exp-table { font-size: clamp(0.6rem, 3.15vw, 0.8rem); font-variant-numeric: tabular-nums; }
+  .exp-table th, .exp-table td { padding: 9px 0 9px 6px; }
+  .exp-table th { font-size: 0.68rem; }
+  .exp-table .l { padding-left: 0; }
+  .exp-table .top, .exp-table .long { display: none; }
+  .exp-table b.short { display: block; }
+  .exp-table small.short { display: block; max-width: 13vw; overflow: hidden; text-overflow: ellipsis; font-size: 0.66rem; color: #94a3b8; }
 }

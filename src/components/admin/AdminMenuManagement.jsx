@@ -73,23 +73,6 @@ export function AdminMenuManagement({ getAdminHeaders }) {
   // which catalog is open: one of the four shop categories (what shops add products from), or "custom"
   const [catalogType, setCatalogType] = useState("small_business")
   const [adminView, setAdminView] = useState("catalog") // "catalog" | "setup" (AdminCatalogSetup)
-  // shop types added in "Shop types & groups" (e.g. Krushi kendra): their products live there, so their tab opens it
-  const [newShopTypes, setNewShopTypes] = useState([])
-  const [openShopTypeId, setOpenShopTypeId] = useState(null)
-  useEffect(() => {
-    if (adminView !== "catalog") return
-    let alive = true
-    call("/admin/catalog-v2/overview", { headers: getAdminHeaders?.(), noCache: true })
-      .then((res) => {
-        if (!alive) return
-        const legacy = new Set(CATALOG_TABS.map((t) => t.id))
-        setNewShopTypes((res?.categories || []).flatMap((c) => (c.shop_types || [])
-          .filter((t) => !legacy.has(t.code))
-          .map((t) => ({ ...t, categoryId: c.id, categoryName: c.name }))))
-      })
-      .catch(() => {})
-    return () => { alive = false }
-  }, [adminView])
   const [typeCounts, setTypeCounts] = useState({})
   const apiBase = catalogType === "custom" ? "/admin/menu" : `/admin/catalog/${catalogType}`
 
@@ -454,7 +437,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
         <button
           key={id}
           type="button"
-          onClick={() => { setOpenShopTypeId(null); setAdminView(id) }}
+          onClick={() => setAdminView(id)}
           style={{ border: "none", borderRadius: "8px", padding: "0.45rem 0.9rem", fontWeight: 700, fontSize: "0.84rem", cursor: "pointer", background: adminView === id ? "#0284c7" : "transparent", color: adminView === id ? "#fff" : "#0369a1" }}
         >
           {text}
@@ -467,7 +450,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
     return (
       <div className="admin-section fade-in">
         {viewSwitch}
-        <AdminCatalogSetup initialShopTypeId={openShopTypeId} />
+        <AdminCatalogSetup />
       </div>
     )
   }
@@ -542,21 +525,6 @@ export function AdminMenuManagement({ getAdminHeaders }) {
             <span className="admin-catalog-tab-icon" aria-hidden="true">{tab.icon}</span>
             <span className="admin-catalog-tab-label">{tab.label}</span>
             <span className="admin-catalog-tab-count">{typeCounts[tab.id] ?? "–"}</span>
-          </button>
-        ))}
-        {newShopTypes.map((st) => (
-          <button
-            key={st.id}
-            type="button"
-            className="admin-catalog-tab"
-            title={`${st.categoryName} · ${st.name}: opens Shop types & groups`}
-            onClick={() => { setOpenShopTypeId(st.id); setAdminView("setup") }}
-          >
-            <span className="admin-catalog-tab-icon" aria-hidden="true">
-              {st.image_url ? <img src={st.image_url} alt="" style={{ width: 22, height: 22, borderRadius: 6, objectFit: "cover", display: "block" }} /> : (st.icon || "🏪")}
-            </span>
-            <span className="admin-catalog-tab-label">{st.name}</span>
-            <span className="admin-catalog-tab-count">{st.dedicated_products}</span>
           </button>
         ))}
       </div>

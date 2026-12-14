@@ -2,7 +2,7 @@
 // Bump POLICY_VERSION whenever the text changes in a way people must agree to again.
 
 export const POLICY_VERSION = "2026-11-09"
-export const SUPPORT_EMAIL = "support@slipzen.com"
+export const SUPPORT_EMAIL = "support@billqt.com"
 
 export const LEGAL = {
   en: {
@@ -32,7 +32,7 @@ export const LEGAL = {
         },
         {
           h: "6. Changes and contact",
-          p: "We may improve the app and update these terms. When the terms change in an important way we will ask you to accept them again. Questions? Write to support@slipzen.com."
+          p: "We may improve the app and update these terms. When the terms change in an important way we will ask you to accept them again. Questions? Write to support@billqt.com."
         }
       ]
     },
@@ -62,7 +62,7 @@ export const LEGAL = {
         },
         {
           h: "6. Your choices",
-          p: "You can see and change your shop details inside the app. To have your account and data deleted, write to support@slipzen.com from the registered email or tell us your registered mobile number."
+          p: "You can see and change your shop details inside the app. To have your account and data deleted, write to support@billqt.com from the registered email or tell us your registered mobile number."
         }
       ]
     }
@@ -95,7 +95,7 @@ export const LEGAL = {
         },
         {
           h: "6. बदलाव और संपर्क",
-          p: "हम ऐप को बेहतर बना सकते हैं और इन शर्तों को अपडेट कर सकते हैं। शर्तों में कोई बड़ा बदलाव होने पर हम आपसे दोबारा स्वीकृति मांगेंगे। सवाल हों तो support@slipzen.com पर लिखें।"
+          p: "हम ऐप को बेहतर बना सकते हैं और इन शर्तों को अपडेट कर सकते हैं। शर्तों में कोई बड़ा बदलाव होने पर हम आपसे दोबारा स्वीकृति मांगेंगे। सवाल हों तो support@billqt.com पर लिखें।"
         }
       ]
     },
@@ -125,7 +125,7 @@ export const LEGAL = {
         },
         {
           h: "6. आपके विकल्प",
-          p: "आप ऐप के अंदर अपनी दुकान की जानकारी देख और बदल सकते हैं। अपना खाता और डेटा हटवाने के लिए पंजीकृत ईमेल से support@slipzen.com पर लिखें या हमें अपना पंजीकृत मोबाइल नंबर बताएं।"
+          p: "आप ऐप के अंदर अपनी दुकान की जानकारी देख और बदल सकते हैं। अपना खाता और डेटा हटवाने के लिए पंजीकृत ईमेल से support@billqt.com पर लिखें या हमें अपना पंजीकृत मोबाइल नंबर बताएं।"
         }
       ]
     }
@@ -158,7 +158,7 @@ export const LEGAL = {
         },
         {
           h: "6. बदल आणि संपर्क",
-          p: "आम्ही ॲप सुधारू शकतो आणि या अटी अपडेट करू शकतो. अटींमध्ये मोठा बदल झाल्यास आम्ही तुम्हाला पुन्हा संमती मागू. प्रश्न असल्यास support@slipzen.com वर लिहा."
+          p: "आम्ही ॲप सुधारू शकतो आणि या अटी अपडेट करू शकतो. अटींमध्ये मोठा बदल झाल्यास आम्ही तुम्हाला पुन्हा संमती मागू. प्रश्न असल्यास support@billqt.com वर लिहा."
         }
       ]
     },
@@ -188,7 +188,7 @@ export const LEGAL = {
         },
         {
           h: "6. तुमचे पर्याय",
-          p: "तुम्ही ॲपमध्येच तुमच्या दुकानाची माहिती पाहू आणि बदलू शकता. तुमचे खाते आणि डेटा हटवण्यासाठी नोंदणीकृत ईमेलवरून support@slipzen.com वर लिहा किंवा आम्हाला तुमचा नोंदणीकृत मोबाइल नंबर सांगा."
+          p: "तुम्ही ॲपमध्येच तुमच्या दुकानाची माहिती पाहू आणि बदलू शकता. तुमचे खाते आणि डेटा हटवण्यासाठी नोंदणीकृत ईमेलवरून support@billqt.com वर लिहा किंवा आम्हाला तुमचा नोंदणीकृत मोबाइल नंबर सांगा."
         }
       ]
     }
