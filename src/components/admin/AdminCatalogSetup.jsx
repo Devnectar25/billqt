@@ -498,7 +498,7 @@ function ProductsPanel({ category, shopType, categories, onChanged }) {
   const remove = async (p) => {
     const ok = await Swal.fire({
       title: `Delete "${p.name}"?`,
-      text: p.shops_using ? `${p.shops_using} shop${p.shops_using === 1 ? " has" : "s have"} it in their menu: it is hidden from the catalog and stays in their menus.` : "It leaves the catalog.",
+      text: p.shops_using ? `${p.shops_using} shop${p.shops_using === 1 ? " has" : "s have"} it in their menu: it leaves the catalog and stays in their menus.` : "It leaves the catalog.",
       icon: "warning", showCancelButton: true, confirmButtonText: "Delete", confirmButtonColor: "#dc2626", reverseButtons: true
     })
     if (!ok.isConfirmed) return
@@ -722,7 +722,7 @@ function LinkedCategoriesCard({ shopType, category, categories, linksReady, onCh
   )
 }
 
-export function AdminCatalogSetup({ initialShopTypeId = null } = {}) {
+export function AdminCatalogSetup() {
   const [data, setData] = useState(null)
   const [enabled, setEnabled] = useState(false)
   const [linksReady, setLinksReady] = useState(false)
@@ -742,15 +742,12 @@ export function AdminCatalogSetup({ initialShopTypeId = null } = {}) {
       setError("")
       setSelected((s) => {
         if (s) return s
-        // opened from a shop type's tab on "Product catalogs"
-        const wanted = initialShopTypeId && (res.categories || []).find((c) => (c.shop_types || []).some((t) => t.id === initialShopTypeId))
-        if (wanted) return { categoryId: wanted.id, shopTypeId: initialShopTypeId }
         return res.categories?.[0] ? { categoryId: res.categories[0].id, shopTypeId: res.categories[0].shop_types?.[0]?.id || null } : null
       })
     } catch (err) {
       setError(errorText(err, "Could not load the catalog setup"))
     } finally { setLoading(false) }
-  }, [initialShopTypeId])
+  }, [])
   useEffect(() => { load() }, [load])
 
   const category = data?.find((c) => c.id === selected?.categoryId) || null

@@ -32,7 +32,7 @@ export const LABEL_FORMATS = {
     pageWidthMm: 58,
     printableWidthMm: 48,
     labelHeightMm: 28,
-    extraGapMm: 4.25, // 8 mm above and below the bars, as on the Bluetooth printer (LABEL_GAP_DOTS in printerService.js)
+    extraGapMm: 5.3, // 8.5 mm above and below the bars, as on the Bluetooth printer (LABEL_GAP_DOTS in printerService.js)
     showText: false, // bars only, so they sit exactly between the tear lines
     moduleMm: 0.25,
     maxWidthMm: 47, // inside the 48 mm printable width; the white quiet zones may run into the unprintable edges

@@ -83,6 +83,10 @@ export function BarcodeModal({ item, isOpen, onClose }) {
           borderRadius: "16px",
           width: "100%",
           maxWidth: "440px",
+          // never taller than the window: the middle scrolls, the title and the buttons stay in view
+          maxHeight: "100%",
+          display: "flex",
+          flexDirection: "column",
           boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
           overflow: "hidden",
           border: "1px solid #e2e8f0",
@@ -96,7 +100,8 @@ export function BarcodeModal({ item, isOpen, onClose }) {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "1.1rem 1.25rem",
+            padding: "0.65rem 1rem",
+            flex: "none",
             borderBottom: "1px solid #f1f5f9",
             background: "#f8fafc"
           }}
@@ -145,23 +150,23 @@ export function BarcodeModal({ item, isOpen, onClose }) {
         </div>
 
         {/* Body */}
-        <div style={{ padding: "1.25rem" }}>
+        <div style={{ padding: "0.8rem 1rem 0", overflowY: "auto", minHeight: 0 }}>
           {/* Label Card Preview */}
           <div
             style={{
               background: "#ffffff",
               border: "2px solid #0f172a",
               borderRadius: "10px",
-              padding: "1rem",
+              padding: "0.6rem",
               textAlign: "center",
               boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
-              marginBottom: "1.25rem",
+              marginBottom: "0.65rem",
               position: "relative"
             }}
           >
             {/* Render Code 128 Barcode */}
-            <div style={{ display: "flex", justifyContent: "center", margin: "0.5rem 0" }}>
-              <Code128Barcode value={barcodeValue} height={85} barWidth={3} showText={labelHasNumber} />
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <Code128Barcode value={barcodeValue} height={60} barWidth={3} showText={labelHasNumber} style={{ padding: 0, border: "none" }} />
             </div>
           </div>
 
@@ -172,10 +177,10 @@ export function BarcodeModal({ item, isOpen, onClose }) {
               alignItems: "center",
               justifyContent: "space-between",
               background: "#f8fafc",
-              padding: "0.6rem 0.85rem",
+              padding: "0.35rem 0.5rem 0.35rem 0.75rem",
               borderRadius: "8px",
               border: "1px solid #e2e8f0",
-              marginBottom: "1.25rem"
+              marginBottom: "0.65rem"
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -209,9 +214,9 @@ export function BarcodeModal({ item, isOpen, onClose }) {
           </div>
 
           {/* Label Print Size & Copies Config */}
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "0.75rem", marginBottom: "1.25rem" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "0.75rem", marginBottom: "0.65rem" }}>
             <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: "600", color: "#475569", marginBottom: "0.3rem" }}>
+              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: "600", color: "#475569", marginBottom: "0.2rem" }}>
                 {t("barcode.format", "Label Format")}
               </label>
               <select
@@ -219,7 +224,7 @@ export function BarcodeModal({ item, isOpen, onClose }) {
                 onChange={(e) => setLabelSize(e.target.value)}
                 style={{
                   width: "100%",
-                  padding: "0.5rem 0.75rem",
+                  padding: "0.4rem 0.75rem",
                   borderRadius: "8px",
                   border: "1px solid #cbd5e1",
                   fontSize: "0.85rem",
@@ -237,7 +242,7 @@ export function BarcodeModal({ item, isOpen, onClose }) {
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: "600", color: "#475569", marginBottom: "0.3rem" }}>
+              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: "600", color: "#475569", marginBottom: "0.2rem" }}>
                 {t("barcode.copies", "Copies")}
               </label>
               <select
@@ -245,7 +250,7 @@ export function BarcodeModal({ item, isOpen, onClose }) {
                 onChange={(e) => setCopies(Number(e.target.value))}
                 style={{
                   width: "100%",
-                  padding: "0.5rem 0.75rem",
+                  padding: "0.4rem 0.75rem",
                   borderRadius: "8px",
                   border: "1px solid #cbd5e1",
                   fontSize: "0.85rem",
@@ -266,12 +271,13 @@ export function BarcodeModal({ item, isOpen, onClose }) {
             </div>
           </div>
 
-          {/* Receipt rolls print at the right size only when the printer's paper is the roll, not A4 */}
-          {LABEL_FORMATS[labelSize]?.kind === "roll" && (
+          {/* Receipt rolls print at the right size only when the printer's paper is the roll, not A4.
+              Over Bluetooth there is no print window, so nothing to set */}
+          {!onBluetooth && LABEL_FORMATS[labelSize]?.kind === "roll" && (
             <div
               style={{
-                margin: "-0.5rem 0 1.25rem",
-                padding: "0.65rem 0.8rem",
+                margin: "0 0 0.65rem",
+                padding: "0.5rem 0.7rem",
                 borderRadius: "8px",
                 background: "#f0f9ff",
                 border: "1px solid #bae6fd",
@@ -284,11 +290,11 @@ export function BarcodeModal({ item, isOpen, onClose }) {
             </div>
           )}
 
-          <div style={{ marginBottom: "1rem" }}>
-            <PrinterPanel compact />
-          </div>
+          <PrinterPanel compact />
+        </div>
 
-          {/* Action Buttons */}
+        {/* Action Buttons */}
+        <div style={{ padding: "0.65rem 1rem 0.8rem", flex: "none" }}>
           <div style={{ display: "flex", gap: "0.75rem" }}>
             <button
               type="button"
@@ -300,7 +306,7 @@ export function BarcodeModal({ item, isOpen, onClose }) {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: "0.5rem",
-                padding: "0.75rem 1rem",
+                padding: "0.6rem 1rem",
                 borderRadius: "10px",
                 border: "none",
                 background: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
@@ -318,7 +324,7 @@ export function BarcodeModal({ item, isOpen, onClose }) {
               type="button"
               onClick={onClose}
               style={{
-                padding: "0.75rem 1rem",
+                padding: "0.6rem 1rem",
                 borderRadius: "10px",
                 border: "1px solid #cbd5e1",
                 background: "#f8fafc",
