@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { defaultImageFor } from "../../lib/defaultImages"
 import { Plus, RefreshCw, Edit2, Trash2, ArrowUp, ArrowDown, X, Search, Layers, Store, Tag, Package, Info, FileSpreadsheet } from "lucide-react"
 import Swal from "sweetalert2"
 import { call, money } from "../../lib/utils"
@@ -241,6 +242,7 @@ function ProductEditor({ product, category, shopTypes, presetShopTypeId, onClose
   const groups = useMemo(() => shopTypes.flatMap((st) => (st.groups || []).map((g) => ({ ...g, shopTypeName: st.name }))), [shopTypes])
   const [form, setForm] = useState(() => ({
     name: product?.name || "", price: product?.price ?? "", category: product?.category || "General", description: product?.description || "",
+    aliases: product?.aliases || "",
     barcode: product?.barcode || "", image_url: product?.image_url || "", scope: product?.scope || "dedicated",
     product_group_id: product?.product_group_id || "", unit: product?.unit || "", gst_rate: product?.gst_rate ?? "",
     is_active: product ? product.is_active : true, name_i18n: product?.name_i18n || {},
@@ -284,6 +286,8 @@ function ProductEditor({ product, category, shopTypes, presetShopTypeId, onClose
       </div>
       <span style={label}>Description</span>
       <input style={input} value={form.description} onChange={(e) => set({ description: e.target.value })} />
+      <span style={label}>Alternate names (separate with ; — found by search, e.g. Golgappa; Puchka)</span>
+      <input style={input} value={form.aliases} onChange={(e) => set({ aliases: e.target.value })} placeholder="Other names this item goes by" />
       <span style={label}>Picture</span>
       <ImageField value={form.image_url} onChange={(image_url) => set({ image_url })} />
 
@@ -407,7 +411,7 @@ function ImportFromOtherCategories({ shopType, category, categories, onClose, on
           return (
             <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "0.5rem 0.7rem", borderBottom: "1px solid #f0f9ff", cursor: "pointer", background: on ? "#f0f9ff" : "#fff" }}>
               <input type="checkbox" checked={on} onChange={() => toggle(p)} />
-              {p.image_url ? <img src={p.image_url} alt="" style={{ width: 34, height: 34, borderRadius: 6, objectFit: "cover", flexShrink: 0 }} /> : <div style={{ width: 34, height: 34, borderRadius: 6, background: "#f0f9ff", flexShrink: 0 }} />}
+              <img src={p.image_url || defaultImageFor({ name: p.name, category: p.category })} alt="" style={{ width: 34, height: 34, borderRadius: 6, objectFit: "cover", flexShrink: 0 }} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: "block", fontWeight: 700, color: ink, fontSize: "0.86rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
                 <span style={{ display: "block", fontSize: "0.72rem", color: muted }}>{catName(p.business_category_id)} · {p.category}{p.assignments?.length ? ` · ${p.assignments.map((a) => a.name).join(", ")}` : ""}</span>
@@ -541,7 +545,7 @@ function ProductsPanel({ category, shopType, categories, onChanged }) {
                 <tr key={p.id} style={{ borderBottom: "1px solid #f0f9ff" }}>
                   <td style={{ padding: 8 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      {p.image_url ? <img src={p.image_url} alt="" style={{ width: 34, height: 34, borderRadius: 6, objectFit: "cover" }} /> : <div style={{ width: 34, height: 34, borderRadius: 6, background: "#f0f9ff" }} />}
+                      <img src={p.image_url || defaultImageFor({ name: p.name, category: p.category })} alt="" style={{ width: 34, height: 34, borderRadius: 6, objectFit: "cover" }} />
                       <div>
                         <div style={{ fontWeight: 700, color: ink }}>{p.name}</div>
                         <div style={{ fontSize: "0.72rem", color: muted }}>{p.category}{p.barcode ? ` · ${p.barcode}` : ""}</div>
@@ -754,9 +758,41 @@ export function AdminCatalogSetup() {
   const shopType = category?.shop_types.find((t) => t.id === selected?.shopTypeId) || null
 
   const removeShopType = async (st) => {
-    const ok = await Swal.fire({ title: `Delete ${st.name}?`, text: "Only possible when no shop uses it.", icon: "warning", showCancelButton: true, confirmButtonText: "Delete", confirmButtonColor: "#dc2626", reverseButtons: true })
-    if (!ok.isConfirmed) return
-    try { await call(`${API}/shop-types/${st.id}`, { method: "DELETE" }); setSelected({ categoryId: category.id, shopTypeId: null }); load() } catch (err) { fail(err, "Could not delete") }
+    const used = Number(st.shops) || 0
+    let moveTo = ""
+    if (used > 0) {
+      // the shops using it move to another shop type first (their menus, bills and settings stay as they are)
+      const inputOptions = {}
+      for (const c of data || []) {
+        const opts = {}
+        for (const t of c.shop_types || []) if (t.id !== st.id) opts[t.id] = `${t.icon || "🏪"} ${t.name}${t.is_active === false ? " (off)" : ""}`
+        if (Object.keys(opts).length) inputOptions[`${c.icon || ""} ${c.name}`.trim()] = opts
+      }
+      const pick = await Swal.fire({
+        title: `Delete ${st.name}?`,
+        html: `<b>${used}</b> shop${used === 1 ? " uses" : "s use"} this shop type. Choose the shop type to move ${used === 1 ? "it" : "them"} to; ${used === 1 ? "its" : "their"} menu, bills and settings stay as they are.`,
+        icon: "warning",
+        input: "select",
+        inputOptions,
+        inputPlaceholder: "Move the shops to…",
+        inputValidator: (v) => (v ? undefined : "Choose a shop type"),
+        showCancelButton: true,
+        confirmButtonText: `Move ${used} shop${used === 1 ? "" : "s"} and delete`,
+        confirmButtonColor: "#dc2626",
+        reverseButtons: true
+      })
+      if (!pick.isConfirmed || !pick.value) return
+      moveTo = pick.value
+    } else {
+      const ok = await Swal.fire({ title: `Delete ${st.name}?`, text: "No shop uses it. It is removed from sign-up and the catalog.", icon: "warning", showCancelButton: true, confirmButtonText: "Delete", confirmButtonColor: "#dc2626", reverseButtons: true })
+      if (!ok.isConfirmed) return
+    }
+    try {
+      const res = await call(`${API}/shop-types/${st.id}${moveTo ? `?move_to=${encodeURIComponent(moveTo)}` : ""}`, { method: "DELETE" })
+      setSelected({ categoryId: category.id, shopTypeId: null })
+      load()
+      if (res?.moved_shops) Swal.fire({ title: `${st.name} deleted`, text: `${res.moved_shops} shop${res.moved_shops === 1 ? " was" : "s were"} moved.`, icon: "success", confirmButtonColor: blue, timer: 2600 })
+    } catch (err) { fail(err, "Could not delete") }
   }
   const removeGroup = async (g) => {
     const ok = await Swal.fire({ title: `Delete group ${g.name}?`, text: "Its products are then placed by their names.", icon: "warning", showCancelButton: true, confirmButtonText: "Delete", confirmButtonColor: "#dc2626", reverseButtons: true })

@@ -251,7 +251,19 @@
     "showGstOnBillInactive": "बिल सीधे कुल राशि चार्ज करेंगे, बिल पर जीएसटी का उल्लेख नहीं होगा।",
     "gstin": "दुकान का जीएसटी नंबर (GSTIN)",
     "gstinPlaceholder": "उदा. 27AAAAA0000A1Z5",
-    "gstinHelper": "पावती हेडर के लिए वैकल्पिक 15-अक्षरों का जीएसटी पहचान नंबर।"
+    "gstinHelper": "पावती हेडर के लिए वैकल्पिक 15-अक्षरों का जीएसटी पहचान नंबर।",
+    "summaryTitle": "दुकान का सारांश",
+    "summaryNextBill": "अगला बिल",
+    "summaryOn": "चालू",
+    "summaryOff": "बंद",
+    "summaryGst": "GST",
+    "summaryPayModes": "भुगतान के तरीके",
+    "summaryReceipt": "रसीद",
+    "quickActions": "त्वरित कार्य",
+    "qaTemplates": "रसीद टेम्पलेट",
+    "qaItems": "आइटम",
+    "qaHistory": "बिल इतिहास",
+    "qaPlan": "प्लान और कीमत"
   },
   "gst": {
     "rateLabel": "इस प्रोडक्ट पर जीएसटी",
@@ -588,7 +600,7 @@
     "phoneAction": "+91 73871 86843",
     "headquarters": "मुख्यालय",
     "officeTitle": "कार्यालय का पता",
-    "officeDesc": "BillQT टेक्नोलॉजीज, इंदिरानगर, बेंगलुरु, कर्नाटक, भारत।",
+    "officeDesc": "DevNectar कंसल्टेंसी, हिंजवडी, पुणे, महाराष्ट्र, भारत।",
     "mapsAction": "मैप्स में देखें",
     "sendAMessage": "संदेश भेजें",
     "whyContactUs": "हमसे संपर्क क्यों करें",
@@ -900,7 +912,10 @@
     "err_loadFailed": "बिल इतिहास लोड नहीं हो सका",
     "deletedOk": "बिल #{{n}} सफलतापूर्वक हटाया गया",
     "oneItem": "1 आइटम",
-    "manyItems": "{{count}} आइटम"
+    "manyItems": "{{count}} आइटम",
+    "today": "आज",
+    "yesterday": "कल",
+    "filterByPayment": "भुगतान से छाँटें"
   },
   "validation": {
     "nameRequired": "दुकान का नाम आवश्यक है.",
@@ -1078,7 +1093,15 @@
     "orderSavedSuccess": "{{tableName}} का बिल सहेजा गया!",
     "savedNotPrinted": "बिल सेव हो गया है पर प्रिंट नहीं हुआ। प्रिंट क्रेडिट जोड़ें और फिर से प्रिंट दबाएं।",
     "previewEmpty": "बिल प्रीव्यू देखने के लिए आइटम जोड़ें।",
-    "savedPrintCancelled": "प्रिंट रद्द किया गया। बिल सहेजा गया है और टेबल खुली रहेगी।"
+    "savedPrintCancelled": "प्रिंट रद्द किया गया। बिल सहेजा गया है और टेबल खुली रहेगी।",
+    "roomEyebrow": "होटल रूम",
+    "roomHeroPrefix": "हर रूम का, ",
+    "roomHeroAccent": "एक बिल।",
+    "roomHeroSubtitle": "रूम खोलें और रूम का किराया, रूम में भेजा गया खाना और लॉन्ड्री या पिकअप जैसी सेवाएं जोड़ें। चेक-आउट पर एक ही बिल छापें।",
+    "roomVacant": "खाली",
+    "roomOccupied": "भरा हुआ",
+    "roomFood": "खाना",
+    "roomServices": "सेवाएं"
   },
   "landing": {
     "features": "सुविधाएं",
@@ -1301,7 +1324,15 @@
     "sfTablePrint": "किसी भी टेबल से बिल प्रिंट करें",
     "sfMenuTea": "चाय, स्नैक्स और टिफ़िन का तैयार मेनू",
     "sfPocket": "जेब वाले 58mm ब्लूटूथ प्रिंटर से प्रिंट",
-    "sfWhatsapp": "बिल WhatsApp पर भेजें"
+    "sfWhatsapp": "बिल WhatsApp पर भेजें",
+    "typesHeading": "{{count}} तरह के व्यवसायों के लिए तैयार",
+    "typesSub": "साइन-अप पर अपना व्यवसाय चुनें और असली प्रोडक्ट व फ़ोटो वाले तैयार मेन्यू से शुरू करें।",
+    "typesToken": "टोकन बिलिंग",
+    "typesTokenSub": "टोकन नंबर के साथ तेज़ काउंटर बिल।",
+    "typesStock": "स्टॉक और इन्वेंटरी",
+    "typesStockSub": "बारकोड, स्टॉक अलर्ट और GST बिल।",
+    "typesPos": "टेबल और रूम",
+    "typesPosSub": "टेबल और होटल रूम के चालू बिल।"
   },
   "auth": {
     "artEyebrow": "डिजिटल रसीद बुक",
@@ -1416,7 +1447,9 @@
     "step3EyebrowPay": "चरण 3 / 3 · भुगतान और पासवर्ड",
     "step3TitlePay": "भुगतान और पासवर्ड",
     "step3SubPay": "ग्राहक कैसे भुगतान करते हैं, फिर पासवर्ड। इसके बाद आप प्लान चुनेंगे।",
-    "chooseCategory": "अपनी दुकान की श्रेणी चुनें"
+    "chooseCategory": "अपनी दुकान की श्रेणी चुनें",
+    "searchCategory": "अपना व्यवसाय प्रकार खोजें",
+    "noCategoryMatch": "कोई व्यवसाय प्रकार नहीं मिला"
   },
   "planGate": {
     "subTime": "बिलिंग शुरू करने के लिए एक प्लान चुनें। प्लान खत्म होने तक जितने चाहें बिल प्रिंट करें, फिर जब चाहें रिन्यू करें।",

@@ -3,13 +3,13 @@ import {
   Utensils,
   Search,
   Plus,
-  SlidersHorizontal,
   Layers,
   CheckCircle2,
   Clock,
   DollarSign,
   X,
-  Sparkles
+  Sparkles,
+  BedDouble
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../../lib/translator"
@@ -29,6 +29,7 @@ import {
   isNativeApp
 } from "../../lib/utils"
 import { localMidnight, msUntilMidnight } from "../../lib/todayBills"
+import { isRoomShop } from "../../lib/roomLabels"
 import { TableCard } from "./TableCard"
 import { TableBilling } from "./TableBilling"
 import { ManageTablesModal } from "./ManageTablesModal"
@@ -58,6 +59,8 @@ export function TableManagement({
   })
 
   const [selectedTable, setSelectedTable] = useState(null)
+  // a hotel: the same table system, shown as rooms (room charge, food to the room and services on one bill)
+  const rooms = isRoomShop(shop) || isRoomShop(initialShop)
   const [openingTableKey, setOpeningTableKey] = useState(null)
   const openTimerRef = useRef(null)
 
@@ -444,16 +447,33 @@ export function TableManagement({
       <section className="tables-hero-banner">
         <div className="tables-hero-grid">
           <div className="tables-hero-left">
-            <span className="tables-eyebrow">
-              <Utensils size={13} /> {t("tables.eyebrow", "RESTAURANT BILLING")}
-            </span>
-            <h1 className="tables-hero-heading">
-              {t("tables.heroTitlePrefix", "Tables that keep ")}
-              <span className="tables-hero-accent">{t("tables.heroTitleAccent", "service fast.")}</span>
-            </h1>
-            <p className="tables-hero-subtext">
-              {t("tables.heroSubtitle", "Select an open table to start adding items, manage live orders, and generate thermal receipts.")}
-            </p>
+            {rooms ? (
+              <>
+                <span className="tables-eyebrow">
+                  <BedDouble size={13} /> {t("tables.roomEyebrow", "HOTEL ROOMS")}
+                </span>
+                <h1 className="tables-hero-heading">
+                  {t("tables.roomHeroPrefix", "Every room, ")}
+                  <span className="tables-hero-accent">{t("tables.roomHeroAccent", "one bill.")}</span>
+                </h1>
+                <p className="tables-hero-subtext">
+                  {t("tables.roomHeroSubtitle", "Open a room to add the room charge, food delivered to the room and services like laundry or pickup. Print one bill at check-out.")}
+                </p>
+              </>
+            ) : (
+              <>
+                <span className="tables-eyebrow">
+                  <Utensils size={13} /> {t("tables.eyebrow", "RESTAURANT BILLING")}
+                </span>
+                <h1 className="tables-hero-heading">
+                  {t("tables.heroTitlePrefix", "Tables that keep ")}
+                  <span className="tables-hero-accent">{t("tables.heroTitleAccent", "service fast.")}</span>
+                </h1>
+                <p className="tables-hero-subtext">
+                  {t("tables.heroSubtitle", "Select an open table to start adding items, manage live orders, and generate thermal receipts.")}
+                </p>
+              </>
+            )}
           </div>
 
           <div className="tables-hero-actions">
@@ -464,7 +484,7 @@ export function TableManagement({
               title={t("tables.manageTables", "Manage Tables")}
               aria-label={t("tables.manageTables", "Manage Tables")}
             >
-              <SlidersHorizontal size={16} />
+              <Plus size={18} strokeWidth={2.25} />
             </button>
           </div>
         </div>
@@ -589,7 +609,7 @@ export function TableManagement({
           </button>
         </div>
       ) : (
-        <div className="tables-grid floor-plan">
+        <div className={`tables-grid ${rooms ? "rooms-grid" : "floor-plan"}`}>
           {filteredTables.map((tbl) => {
             const tblKey = tbl.id || tbl.table_number
             return (
@@ -598,6 +618,7 @@ export function TableManagement({
                 table={tbl}
                 isOpening={openingTableKey !== null && openingTableKey === String(tbl.id ?? tbl.table_number ?? "")}
                 onSelectTable={(selected) => openTable(selected)}
+                asRoom={rooms}
               />
             )
           })}

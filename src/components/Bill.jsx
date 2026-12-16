@@ -5,7 +5,7 @@ import { usePrinter } from "../hooks/usePrinter"
 import { useScreenshotGuard } from "../hooks/useScreenshotGuard"
 import { printerHasDevice, connectPrinter, PrinterError } from "../lib/printerService"
 import { explainPrinterError } from "../lib/printerErrors"
-import { PrinterPanel, PrinterHeaderControl } from "./common/PrinterPanel"
+import { PrinterPanel } from "./common/PrinterPanel"
 import { chargeAndPrint, downloadReceiptPdf, printWidthOf } from "../lib/directPrint"
 import { BUILTIN_TEMPLATES } from "./Templates"
 import { RealisticReceiptView } from "./RealisticReceiptView"
@@ -43,7 +43,8 @@ import {
   Receipt,
   Tag,
   Percent,
-  ShieldAlert
+  ShieldAlert,
+  ShoppingCart
 } from "lucide-react"
 import {
   call,
@@ -92,7 +93,9 @@ import { SplitPaymentEditor, newSplit, splitFromPayment, splitPaymentMode, split
 import { shopUsesGst, shopShowsGstOnBill, itemGstRate, menuItemRate, gstSummary } from "../lib/gst"
 import { isLooseItem, normalizeUnit, unitLabel, formatQtyUnit, roundQty } from "../lib/units"
 import { EmptyMenuGuide } from "./common/EmptyMenuGuide"
+import { defaultImageFor, fitProductPhoto } from "../lib/defaultImages"
 import { productGroupOf, productGroupChips, productGroupLabelKey } from "../lib/productGroups"
+import { GroupFilterSelect } from "./common/GroupFilterSelect"
 
 function generateClientBillNumber(prefix = "SLP", sequence = 1001, format = "PREFIX-DATE-SEQ") {
   const cleanPrefix = (prefix || "SLP").trim().toUpperCase()
@@ -1667,9 +1670,11 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
             </p>
           </div>
         </div>
-        <div className="nb-header-right">
-          <PrinterHeaderControl />
+        <div className="nb-header-art" aria-hidden="true">
+          <i className="nb-art-spark s1" /><i className="nb-art-spark s2" /><i className="nb-art-spark s3" />
+          <span className="nb-art-cart"><ShoppingCart size={46} strokeWidth={1.7} /></span>
         </div>
+        {/* no printer buttons here: the printer is connected from the top bar's printer icon and the bill's printer box */}
       </header>
 
       {/* ====================================================================
@@ -2039,6 +2044,8 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                 {/* Product group filter: a column on the left of the items (wide screens), chips above them (phones) */}
                 <div className={`nb-menu-body${!loadingMenu && groupChips.length > 1 ? " has-groups" : ""}`}>
                 {!loadingMenu && groupChips.length > 1 && (
+                  <div className="nb-group-side-wrap">
+                  <h3 className="nb-group-side-title">{isMenu ? t("bills.myMenuTitle", "My Menu") : t("bills.myItemsTitle", "My Items")}</h3>
                   <div
                     className="nb-group-chips nb-group-side"
                     role="tablist"
@@ -2077,9 +2084,34 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                       </button>
                     ))}
                   </div>
+                  {/* phones and small tablets: the same filter as one dropdown */}
+                  <GroupFilterSelect
+                    groups={groupChips.map((g) => ({ id: g.id, icon: g.icon, label: t(productGroupLabelKey(shop?.business_type, g.id), g.label) }))}
+                    value={selectedCategory}
+                    onChange={setSelectedCategory}
+                    counts={groupChips.reduce((acc, g) => {
+                      acc[g.id] = userMenuItems.filter((it) => productGroupOf(it, shop?.business_type) === g.id).length
+                      return acc
+                    }, { all: userMenuItems.length })}
+                    allLabel={t("productGroups.all", "All")}
+                    ariaLabel={t("productGroups.filter", "Filter products")}
+                  />
+                  </div>
                 )}
 
                 <div className="nb-menu-main">
+                {!loadingMenu && groupChips.length > 1 && (
+                  <div className="nb-menu-main-head">
+                    <h3 className="nb-menu-main-title">
+                      {selectedCategory === "all"
+                        ? t("bills.allItems", "All Items")
+                        : (() => { const g = groupChips.find((x) => x.id === selectedCategory); return g ? t(productGroupLabelKey(shop?.business_type, g.id), g.label) : t("bills.allItems", "All Items") })()}
+                    </h3>
+                    <span className="nb-menu-items-count">
+                      {formatNum(filteredMenuItems.length)} {filteredMenuItems.length === 1 ? t("bills.item", "item") : t("bills.items", "items")}
+                    </span>
+                  </div>
+                )}
                 {loadingMenu ? (
                   <div style={{ textAlign: "center", padding: "3rem 1rem" }}>
                     <Spinner />
@@ -2128,6 +2160,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                                   src={menuItem.image_url}
                                   alt={menuItem.name}
                                   className="nb-item-thumb"
+                                  onLoad={fitProductPhoto}
                                   onError={(e) => {
                                     e.target.style.display = "none";
                                     if (e.target.nextSibling) e.target.nextSibling.style.display = "flex";
@@ -2138,7 +2171,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                                 className="nb-item-thumb-placeholder"
                                 style={{ display: menuItem.image_url ? "none" : "flex" }}
                               >
-                                {isClothItem ? <Shirt size={26} /> : (isFoodItem ? <Utensils size={26} /> : <ShoppingBag size={26} />)}
+                                <img className="nb-item-default-img" src={defaultImageFor({ name: menuItem.name, businessType: shop?.business_type, category: isClothItem ? "" : (isFoodItem ? "food" : menuItem.category) })} alt="" />
                               </div>
 
                               <div className="nb-item-info">
@@ -2149,7 +2182,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                                 </div>
                                 {isInventory && stockInfo(menuItem).tracked && (
                                   <div className="nb-item-stock">
-                                    <StockBadge item={menuItem} onClick={canManageStock ? () => setStockItem(menuItem) : undefined} />
+                                    <StockBadge item={menuItem} countOnly onClick={canManageStock ? () => setStockItem(menuItem) : undefined} />
                                   </div>
                                 )}
                               </div>
@@ -2337,8 +2370,8 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                 {/* Bill Summary Header */}
                 <div className="nb-summary-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: "0.65rem", borderBottom: "1px solid #e2e8f0", marginBottom: "0.65rem" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <div style={{ width: "32px", height: "32px", borderRadius: "8px", background: "#f0f9ff", display: "flex", alignItems: "center", justifyContent: "center", color: "#0284c7" }}>
-                      <FileText size={17} />
+                    <div className="nb-summary-head-icon">
+                      <FileText size={20} />
                     </div>
                     <div>
                       <h4 style={{ fontSize: "0.98rem", fontWeight: 800, color: "#0C1F41", margin: 0 }}>
@@ -2356,13 +2389,16 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
                 {/* Items in Bill Summary */}
                 {items.length === 0 ? (
-                  <div style={{ padding: "1.75rem 1rem", textAlign: "center", color: "#94a3b8" }}>
-                    <ShoppingBag size={28} style={{ margin: "0 auto 0.4rem", opacity: 0.45, display: "block" }} />
-                    <p style={{ margin: 0, fontSize: "0.85rem", fontWeight: 600 }}>{t("bills.emptyCart", "No items added yet")}</p>
-                    <p style={{ margin: "0.2rem 0 0", fontSize: "0.74rem", color: "#94a3b8" }}>{t("bills.selectFromMenuHint", "Add items from the menu to build the bill")}</p>
+                  <div className="nb-summary-empty">
+                    <div className="nb-summary-empty-art" aria-hidden="true">
+                      <i className="nb-art-spark s1" /><i className="nb-art-spark s2" /><i className="nb-art-spark s3" />
+                      <span className="nb-summary-empty-paper"><FileText size={34} strokeWidth={1.5} /></span>
+                    </div>
+                    <p className="nb-summary-empty-title">{t("bills.emptyCart", "No items added yet")}</p>
+                    <p className="nb-summary-empty-sub">{t("bills.selectFromMenuHint", "Add items from the menu to build the bill")}</p>
                   </div>
                 ) : (
-                  <div className="nb-summary-items-list" style={{ maxHeight: "180px", overflowY: "auto", margin: "0.4rem 0 0.8rem", paddingRight: "4px" }}>
+                  <div className="nb-summary-items-list" style={{ margin: "0.4rem 0 0.8rem" }}>
                     {items.map((it, idx) => (
                       <div key={it.id || idx} className="nb-sum-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.32rem 0", fontSize: "0.8rem", borderBottom: "1px dashed #f1f5f9" }}>
                         {flash && flash.name === String(it.name || "").trim().toLowerCase() && (
@@ -2611,31 +2647,13 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
                 {/* Direct Print Bill button + Save Bill Button */}
                 {/* a bill going on a customer's khata is not paid yet: it is only saved, never printed */}
-                <div className="nb-action-row" style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem", flexWrap: "wrap" }}>
+                <div className="nb-action-row">
                   {!onKhata && (
                   <button
                     type="button"
-                    className="nb-save-bill-btn"
+                    className="nb-save-bill-btn nb-act-primary"
                     onClick={handlePrintBill}
                     disabled={isSaving || items.length === 0}
-                    style={{
-                      flex: "1 1 120px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "0.45rem",
-                      background: "#0284c7",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: "10px",
-                      padding: "0.75rem 0.75rem",
-                      fontSize: "0.88rem",
-                      fontWeight: "700",
-                      cursor: (isSaving || items.length === 0) ? "not-allowed" : "pointer",
-                      opacity: (isSaving || items.length === 0) ? 0.6 : 1,
-                      transition: "all 0.15s ease",
-                      boxShadow: "0 1px 3px rgba(2, 132, 199, 0.25)"
-                    }}
                   >
                     {busyAction === "print" ? <Spinner size={18} /> : <Printer size={18} />}
                     <span>{busyAction === "print" ? t("bills.printing", "Printing...") : t("bills.print", "Print Bill")}</span>
@@ -2643,26 +2661,10 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
                   )}
                   <button
                     type="button"
-                    className="nb-save-bill-btn"
+                    className={`nb-save-bill-btn ${onKhata ? "nb-act-primary" : "nb-act-outline"}`}
                     onClick={handleSaveBill}
                     disabled={isSaving || items.length === 0}
                     data-testid="bill-save-button"
-                    style={onKhata ? {
-                      flex: "1 1 100%",
-                      background: "#0284c7",
-                      color: "#ffffff",
-                      border: "none",
-                      padding: "0.75rem 0.75rem",
-                      fontSize: "0.88rem",
-                      boxShadow: "0 1px 3px rgba(2, 132, 199, 0.25)"
-                    } : {
-                      flex: "1 1 120px",
-                      background: "#f1f5f9",
-                      color: "#334155",
-                      border: "1px solid #cbd5e1",
-                      padding: "0.75rem 0.75rem",
-                      fontSize: "0.88rem"
-                    }}
                   >
                     {busyAction === "save" ? <Spinner size={18} /> : <Save size={18} />}
                     <span>{busyAction === "save" ? t("bills.saving", "Saving...")

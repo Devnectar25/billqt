@@ -1,61 +1,250 @@
-/* GST report (components/GstReport.jsx) */
-.gst-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-.gst-periods { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; max-width: 100%; }
-.gst-periods button {
-  flex: none;
-  height: 34px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 1px solid #bae6fd;
-  background: #ffffff;
-  color: #0369a1;
-  font-weight: 700;
-  font-size: 0.8rem;
-  cursor: pointer;
-  white-space: nowrap;
+/* GST report (components/GstReport.jsx). One theme colour, BillQT blue (#0284c7, the app's --primary), and greys.
+   The report sheet (.gst-sheet) is also what the PDF is made from: its rules do not depend on the page around it. */
+
+/* ---------- hero: icon, title, period, a drawing and the download buttons ---------- */
+.gst-hero {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  border-radius: 22px;
+  border: 1px solid #e0f2fe;
+  overflow: hidden;
+  background:
+    radial-gradient(700px 260px at 78% 120%, rgba(125, 211, 252, 0.45), transparent 70%),
+    radial-gradient(520px 220px at 100% 0%, rgba(186, 230, 253, 0.6), transparent 70%),
+    linear-gradient(120deg, #f8fcff 0%, #f0f9ff 55%, #e0f2fe 100%);
 }
-.gst-periods button.on { background: #0284c7; border-color: #0284c7; color: #ffffff; }
-.gst-period-fixed {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
+/* two soft waves across the hero */
+.gst-hero::before,
+.gst-hero::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: -10%;
+  height: 220px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.gst-hero::before { bottom: -150px; background: rgba(186, 230, 253, 0.35); transform: rotate(-4deg); }
+.gst-hero::after { bottom: -175px; left: 45%; background: rgba(125, 211, 252, 0.22); transform: rotate(-8deg); }
+
+.gst-hero-main { position: relative; z-index: 1; display: flex; align-items: center; gap: 18px; min-width: 0; }
+.gst-hero-icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #f0f9ff, #e0f2fe);
+  border: 1px solid #bae6fd;
+  color: #0284c7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.gst-hero-icon span {
+  position: absolute;
+  right: 10px;
+  bottom: 13px;
+  padding: 2px 6px;
+  border-radius: 7px;
   background: #0284c7;
   color: #ffffff;
-  font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
 }
-.gst-actions { display: flex; gap: 8px; margin-left: auto; }
+.gst-hero-text { min-width: 0; }
+.gst-hero-text h1 {
+  margin: 0 0 4px;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+}
+.gst-hero-text p { margin: 0 0 10px; font-size: 0.95rem; color: #475569; }
+
+/* period: a blue pill; with Plan C a real select sits on top of it */
+.gst-period-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.92rem;
+  box-shadow: 0 10px 22px rgba(3, 105, 161, 0.25);
+  cursor: pointer;
+}
+.gst-period-pick.fixed { cursor: default; }
+.gst-period-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.gst-hero-side {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 14px;
+  flex: none;
+}
+.gst-art { width: 150px; height: auto; display: block; margin: -6px 0 -8px; }
+
+.gst-actions { display: flex; gap: 10px; }
 .gst-btn {
-  height: 36px;
-  min-width: 36px;
+  height: 42px;
+  min-width: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 10px;
-  border-radius: 10px;
-  border: 1px solid #bae6fd;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid #e0f2fe;
   background: #ffffff;
-  color: #0369a1;
+  color: #0f172a;
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
 }
-.gst-btn.primary { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+.gst-btn:not(.text) { color: #0284c7; }
+.gst-btn.text { padding: 0 18px; }
+.gst-btn.excel svg { color: #0284c7; }
+.gst-btn.primary { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: transparent; color: #ffffff; box-shadow: 0 10px 22px rgba(3, 105, 161, 0.25); }
+.gst-btn:hover:not(:disabled) { transform: translateY(-1px); }
 .gst-btn:disabled { opacity: 0.55; cursor: default; }
-.gst-sheet-wrap { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem 1.1rem; }
-.gst-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.gst-kpi.hero { background: #f0f9ff; border-color: #bae6fd !important; }
-@media (max-width: 640px) {
-  .gst-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gst-actions { margin-left: 0; }
+
+/* ---------- the report card ---------- */
+.gst-sheet-wrap {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  padding: 22px 24px 24px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
 }
+.gst-sheet { background: #ffffff; color: #0f172a; }
+
+.gst-sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.gst-shop { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.gst-shop-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: #f0f9ff;
+  color: #0284c7;
+}
+.gst-shop-name { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.01em; color: #0f172a; }
+.gst-shop-sub { font-size: 0.98rem; color: #64748b; margin-top: 2px; }
+.gst-shop-sub b { color: #0f172a; }
+.gst-sheet-period { text-align: right; display: flex; flex-direction: column; gap: 4px; }
+.gst-sheet-period b { font-size: 1.3rem; font-weight: 800; color: #0f172a; }
+.gst-sheet-period span { font-size: 0.98rem; color: #64748b; }
+
+.gst-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.gst-kpi {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px 18px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.gst-kpi-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+}
+.gst-kpi-text { min-width: 0; }
+.gst-kpi-label { font-size: 0.95rem; font-weight: 600; color: #475569; margin-bottom: 4px; }
+.gst-kpi-value { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.gst-kpi .gst-kpi-icon { background: #e0f2fe; color: #0284c7; }
+.gst-kpi.tone-total { background: #f0f9ff; border-color: #7dd3fc; }
+.gst-kpi.tone-total .gst-kpi-icon { background: #0284c7; color: #ffffff; }
+.gst-kpi.tone-total .gst-kpi-label,
+.gst-kpi.tone-total .gst-kpi-value { color: #0369a1; }
+
+.gst-summary-line { margin: 12px 2px 0; font-size: 0.85rem; color: #64748b; }
+
+/* ---------- by rate / by month / bills ---------- */
+.gst-sections { margin-top: 18px; padding-top: 18px; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 22px; }
+.gst-sections.split { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.gst-sections.split .gst-section + .gst-section { border-left: 1px solid #e2e8f0; padding-left: 36px; }
+.gst-section { min-width: 0; }
+.gst-section-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 10px; }
+.gst-section-head > svg { flex: none; color: #0284c7; margin-top: 2px; }
+.gst-section-head h3 { margin: 0; font-size: 1.02rem; font-weight: 800; color: #0f172a; }
+.gst-section-head p { margin: 4px 0 0; font-size: 0.92rem; color: #64748b; }
+.gst-sections.split .gst-section-head { margin-bottom: 0; }
+
 .gst-click { cursor: pointer; }
 .gst-click:hover td { background: #f0f9ff; }
 .gst-error, .gst-loading { padding: 1rem; color: #64748b; font-size: 0.9rem; }
 .gst-error { color: #b91c1c; }
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1100px) {
+  .gst-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gst-art { display: none; }
+}
+@media (max-width: 760px) {
+  .gst-hero { flex-direction: column; gap: 14px; padding: 18px 16px; border-radius: 20px; }
+  .gst-hero-main { gap: 14px; }
+  .gst-hero-icon { width: 64px; height: 64px; border-radius: 18px; }
+  .gst-hero-icon svg { width: 30px; height: 30px; }
+  .gst-hero-icon span { right: 6px; bottom: 8px; padding: 1px 5px; font-size: 0.62rem; border-radius: 6px; }
+  .gst-hero-text h1 { font-size: 1.6rem; margin-top: 0; }
+  .gst-hero-text p { font-size: 0.9rem; margin-bottom: 12px; }
+  .gst-period-pick { height: 40px; padding: 0 14px; font-size: 0.88rem; }
+  .gst-hero-side { flex-direction: row; align-items: center; justify-content: flex-start; }
+  .gst-art { display: none; }
+  .gst-actions { width: 100%; }
+  .gst-btn { height: 42px; flex: 1 1 auto; }
+  .gst-btn:not(.text) { flex: none; width: 42px; }
+  .gst-sheet-wrap { padding: 16px 14px 18px; border-radius: 18px; }
+  .gst-shop-icon { width: 48px; height: 48px; border-radius: 14px; }
+  .gst-shop-name { font-size: 1.15rem; }
+  .gst-shop-sub { font-size: 0.85rem; }
+  .gst-sheet-period { text-align: left; }
+  .gst-sheet-period b { font-size: 1rem; }
+  .gst-kpis { gap: 10px; }
+  .gst-kpi { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 13px; border-radius: 14px; }
+  .gst-kpi-icon { width: 34px; height: 34px; }
+  .gst-kpi-icon svg { width: 17px; height: 17px; }
+  .gst-kpi-label { font-size: 0.82rem; }
+  .gst-kpi-value { font-size: 1.3rem; }
+  .gst-sections.split { grid-template-columns: 1fr; gap: 18px; }
+  .gst-sections.split .gst-section + .gst-section { border-left: none; padding-left: 0; }
+}
+
+/* ---------- not on this plan ---------- */
 .gst-locked {
   max-width: 520px;
   margin: 3rem auto;
@@ -67,5 +256,5 @@
   color: #475569;
 }
 .gst-locked svg { color: #0284c7; }
-.gst-locked h2 { font-size: 1.1rem; color: #0c1f41; margin: 0.6rem 0 0.3rem; }
+.gst-locked h2 { font-size: 1.1rem; color: #0f172a; margin: 0.6rem 0 0.3rem; }
 .gst-locked p { margin: 0; font-size: 0.9rem; }

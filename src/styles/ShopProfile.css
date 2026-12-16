@@ -319,3 +319,235 @@
 /* Staff & Sub-Users (Plan C): the employee picker sits inside the field's own box */
 .shop-page .sp-employee-pick,
 .shop-page .sp-employee-pick:focus { border: none !important; box-shadow: none !important; background: transparent !important; outline: none !important; }
+
+/* =====================================================================================================================
+   Shop Profile, premium pass. Quiet and precise rather than decorative: white cards with hairline borders and a very
+   soft shadow, one accent colour (BillQT blue), navy text, a calm identity card at the top. Every rule starts at
+   .page.shop-page so it wins over the styles written inside Shop.jsx and touches no other page.
+   ===================================================================================================================== */
+.page.shop-page {
+  --sp-ink: #0c1f41;
+  --sp-ink-2: #475569;
+  --sp-ink-3: #94a3b8;
+  --sp-line: #e4ecf4;
+  --sp-blue: #0284c7;
+  --sp-shadow: 0 1px 2px rgba(12, 31, 65, 0.04), 0 8px 24px rgba(12, 31, 65, 0.05);
+}
+
+/* page title */
+.page.shop-page .sp-title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; color: var(--sp-ink); }
+.page.shop-page .sp-subtitle { color: var(--sp-ink-2); font-size: 0.92rem; }
+.page.shop-page .sp-top-save-btn {
+  border-radius: 12px;
+  padding: 0.7rem 1.2rem;
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 16px rgba(2, 132, 199, 0.28);
+}
+
+/* identity card: the same light-blue banner as the other pages (rule above), with a fine navy-to-blue line on top */
+.page.shop-page .sp-store-details-card::before {
+  display: none;
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #0c1f41 0%, #0284c7 55%, #38bdf8 100%);
+}
+.page.shop-page .sp-avatar-wrap {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #0c1f41 0%, #0369a1 100%);
+  box-shadow: 0 0 0 4px #ffffff, 0 0 0 5px var(--sp-line), 0 10px 24px rgba(12, 31, 65, 0.18);
+}
+.page.shop-page .sp-avatar-letter { font-size: 2.1rem; font-weight: 800; color: #ffffff; }
+.page.shop-page .sp-store-eyebrow { letter-spacing: 0.14em; font-size: 0.7rem; color: var(--sp-ink-3); }
+.page.shop-page .sp-store-name { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; color: var(--sp-ink); }
+.page.shop-page .sp-verified-badge {
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  font-weight: 700;
+}
+.page.shop-page .sp-store-subtext { color: var(--sp-ink-2); }
+.page.shop-page .sp-info-pill {
+  background: #ffffff;
+  border: 1px solid var(--sp-line);
+  color: var(--sp-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(12, 31, 65, 0.04);
+}
+.page.shop-page .sp-info-pill svg { color: var(--sp-blue); }
+/* logo buttons: one above the other, quiet; removing turns red only on hover */
+.page.shop-page .sp-store-right .sp-logo-buttons-group { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+.page.shop-page .sp-change-logo-btn,
+.page.shop-page .sp-remove-logo-btn {
+  justify-content: center;
+  min-width: 150px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--sp-line);
+  color: var(--sp-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(12, 31, 65, 0.05);
+}
+.page.shop-page .sp-change-logo-btn svg { color: var(--sp-blue); }
+.page.shop-page .sp-remove-logo-btn { color: var(--sp-ink-2); }
+.page.shop-page .sp-remove-logo-btn:hover:not(:disabled) { color: #b91c1c; border-color: #fecaca; background: #fff7f7; }
+.page.shop-page .sp-change-logo-btn:hover:not(:disabled) { border-color: #bae6fd; background: #f8fbff; }
+
+/* setting cards */
+.page.shop-page .sp-card {
+  padding: 1.5rem 1.6rem;
+  border-radius: 20px;
+  border: 1px solid var(--sp-line);
+  box-shadow: var(--sp-shadow);
+}
+.page.shop-page .sp-card-header {
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid #eef3f8;
+}
+.page.shop-page .sp-icon-box,
+.page.shop-page .sp-icon-box.blue,
+.page.shop-page .sp-icon-box.green,
+.page.shop-page .sp-icon-box.purple,
+.page.shop-page .sp-icon-box.emerald {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(145deg, #e0f2fe 0%, #f0f9ff 100%);
+  color: var(--sp-blue);
+  box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.12);
+}
+.page.shop-page .sp-card-title { font-size: 1.08rem; font-weight: 800; letter-spacing: -0.01em; color: var(--sp-ink); }
+.page.shop-page .sp-card-subtitle { font-size: 0.82rem; color: var(--sp-ink-2); }
+
+/* fields */
+.page.shop-page .sp-label { font-size: 0.8rem; font-weight: 700; color: #334155; letter-spacing: 0; }
+.page.shop-page .sp-input,
+.page.shop-page .sp-textarea {
+  border: 1px solid #d9e3ee;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--sp-ink);
+  box-shadow: 0 1px 2px rgba(12, 31, 65, 0.03);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.page.shop-page .sp-input:hover,
+.page.shop-page .sp-textarea:hover { border-color: #c4d4e4; }
+.page.shop-page .sp-input:focus,
+.page.shop-page .sp-textarea:focus { border-color: #38bdf8; box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15); outline: none; }
+.page.shop-page .sp-input-icon,
+.page.shop-page .sp-textarea-icon { color: var(--sp-ink-3); }
+.page.shop-page .sp-helper-text { color: var(--sp-ink-3); }
+
+/* switches and payment choices: hairline borders, blue when on */
+.page.shop-page .sp-toggle-card { border-radius: 14px !important; }
+.page.shop-page .sp-pay-option { border: 1px solid var(--sp-line); border-radius: 14px; background: #ffffff; }
+.page.shop-page .sp-pay-option.on { border-color: #7dd3fc; background: #f8fbff; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1); }
+
+/* receipt preview card: the paper sits on a soft grey stage */
+.page.shop-page .sp-preview-card { border-radius: 20px; }
+
+@media (max-width: 640px) {
+  .page.shop-page .sp-title { font-size: 1.4rem; }
+  .page.shop-page .sp-store-details-card { padding: 1.1rem !important; border-radius: 16px !important; margin-bottom: 1rem !important; }
+  .page.shop-page .sp-avatar-wrap { width: 64px; height: 64px; border-radius: 18px; }
+  .page.shop-page .sp-avatar-letter { font-size: 1.6rem; }
+  .page.shop-page .sp-store-name { font-size: 1.25rem; }
+  .page.shop-page .sp-card { padding: 1.1rem; border-radius: 16px; }
+  .page.shop-page .sp-icon-box { width: 38px; height: 38px; }
+  .page.shop-page .sp-change-logo-btn,
+  .page.shop-page .sp-remove-logo-btn { min-width: 0; }
+}
+
+/* =====================================================================================================================
+   Shop Profile, laid out like the owner's reference: back button and title, a light-blue banner with the shop's
+   logo, name, category / GSTIN, contact pills, a drawn shop front and the logo buttons; settings cards on the left;
+   on the right a shop summary, the staff, quick actions and the receipt preview. Real data only.
+   ===================================================================================================================== */
+.page.shop-page .sp-header-with-back { flex-direction: row; align-items: center; gap: 0.9rem; }
+.page.shop-page .sp-back-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-height: 0 !important;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--sp-line);
+  background: #ffffff;
+  color: var(--sp-ink);
+  box-shadow: 0 2px 8px rgba(12, 31, 65, 0.06);
+  cursor: pointer;
+}
+.page.shop-page .sp-back-btn:hover { border-color: #bae6fd; color: var(--sp-blue); }
+
+/* banner */
+.page.shop-page .sp-store-desktop-content { align-items: center; }
+.page.shop-page .sp-avatar-wrap { background: linear-gradient(145deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%); }
+.page.shop-page .sp-store-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #334155;
+}
+.page.shop-page .sp-store-meta-sep { width: 1px; height: 14px; background: #94a3b8; opacity: 0.6; }
+.page.shop-page .sp-info-pill { padding: 0.45rem 0.85rem; border-radius: 999px; }
+.sp-shopfront-art { flex: none; width: 230px; height: auto; margin: -0.5rem 0.5rem -1rem auto; }
+@media (max-width: 1199px) { .sp-shopfront-art { display: none; } }
+
+/* shop summary */
+.page.shop-page .sp-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.page.shop-page .sp-summary-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.95rem 0.4rem;
+  border-radius: 14px;
+  background: #f8fbff;
+  border: 1px solid #e6f1fb;
+  text-align: center;
+  min-width: 0;
+}
+.page.shop-page .sp-summary-tile svg { color: var(--sp-blue); }
+.page.shop-page .sp-summary-tile strong { font-size: 1.15rem; font-weight: 800; color: var(--sp-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.page.shop-page .sp-summary-tile span { font-size: 0.74rem; color: #64748b; line-height: 1.2; }
+
+/* quick actions */
+.page.shop-page .sp-quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0.6rem; }
+.page.shop-page .sp-quick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 0 !important;
+  padding: 1rem 0.5rem;
+  border-radius: 14px;
+  border: 1px solid #e6f1fb;
+  background: #f8fbff;
+  color: var(--sp-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.page.shop-page .sp-quick-btn svg { color: var(--sp-blue); }
+.page.shop-page .sp-quick-btn:hover { border-color: #bae6fd; background: #f0f9ff; transform: translateY(-1px); }
+
+@media (max-width: 640px) {
+  .page.shop-page .sp-back-btn { width: 38px; height: 38px; border-radius: 12px; }
+  .page.shop-page .sp-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

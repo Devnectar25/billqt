@@ -100,6 +100,7 @@ const HEADER_ALIASES = {
   unit: ["unit", "uom", "measure"],
   gst_rate: ["gst", "gst rate", "gst percent", "tax", "tax rate"],
   description: ["description", "desc", "details", "notes"],
+  aliases: ["alternate names", "alternate name", "alternative names", "aliases", "other names", "also known as"],
   name_hi: ["name in hindi", "hindi name", "hindi", "name hi", "hi"],
   name_mr: ["name in marathi", "marathi name", "marathi", "name mr", "mr"],
   image_url: ["image url", "image", "picture", "picture url", "photo", "photo url"],
@@ -223,6 +224,7 @@ function mapSheetRows(rawRows) {
       unit: str("unit"),
       gst_rate: gstVal,
       description: str("description"),
+      aliases: str("aliases"),
       name_i18n,
       image_url: imageUrl,
       scope: parseScopeCell(get("scope")),
@@ -327,6 +329,7 @@ export function CatalogExcelUploadModal({ category, shopType, onClose, onDone })
       { value: "Unit", fontWeight: "bold" },
       { value: "GST %", fontWeight: "bold" },
       { value: "Description", fontWeight: "bold" },
+      { value: "Alternate Names", fontWeight: "bold" },
       { value: "Name (Hindi)", fontWeight: "bold" },
       { value: "Name (Marathi)", fontWeight: "bold" },
       { value: "Image URL", fontWeight: "bold" },
@@ -342,6 +345,7 @@ export function CatalogExcelUploadModal({ category, shopType, onClose, onDone })
       { value: "", type: String },
       { value: 5, type: Number },
       { value: "Hot spiced Indian tea", type: String },
+      { value: "Chai; Masala Tea", type: String },
       { value: "मसाला चाय", type: String },
       { value: "मसाला चहा", type: String },
       { value: "", type: String },
@@ -357,6 +361,7 @@ export function CatalogExcelUploadModal({ category, shopType, onClose, onDone })
       { value: "", type: String },
       { value: 5, type: Number },
       { value: "Soft toasted bun with butter", type: String },
+      { value: "Bun Butter; Maska Pav", type: String },
       { value: "बन मस्का", type: String },
       { value: "बन मस्का", type: String },
       { value: "", type: String },
@@ -365,7 +370,7 @@ export function CatalogExcelUploadModal({ category, shopType, onClose, onDone })
     ]
     const columns = [
       { width: 24 }, { width: 12 }, { width: 18 }, { width: 18 }, { width: 16 },
-      { width: 10 }, { width: 10 }, { width: 28 }, { width: 18 }, { width: 18 },
+      { width: 10 }, { width: 10 }, { width: 28 }, { width: 24 }, { width: 18 }, { width: 18 },
       { width: 28 }, { width: 14 }, { width: 10 }
     ]
     const slug = targetLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "catalog"
@@ -405,6 +410,7 @@ export function CatalogExcelUploadModal({ category, shopType, onClose, onDone })
           unit: r.unit,
           gst_rate: r.gst_rate,
           description: r.description,
+          aliases: r.aliases,
           name_i18n: r.name_i18n,
           image_url: r.image_url,
           scope: r.scope,
@@ -493,7 +499,7 @@ export function CatalogExcelUploadModal({ category, shopType, onClose, onDone })
             <div style={{ flex: "1 1 260px" }}>
               <div style={{ fontWeight: 700, color: ink, fontSize: "0.86rem" }}>Upload an Excel (.xlsx) or CSV (.csv) spreadsheet</div>
               <div style={{ fontSize: "0.75rem", color: muted, marginTop: 2 }}>
-                Required columns: <b>Name</b> and <b>Base Price</b>. Optional: Category, Menu Group, Barcode, Unit, GST %, Description, Name (Hindi), Name (Marathi), Image URL, Who Sees It, Status.
+                Required columns: <b>Name</b> and <b>Base Price</b>. Optional: Category, Menu Group, Barcode, Unit, GST %, Description, Alternate Names (separated by ;), Name (Hindi), Name (Marathi), Image URL, Who Sees It, Status.
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

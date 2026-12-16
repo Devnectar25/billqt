@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Landmark, Download, FileSpreadsheet, RefreshCw, Lock } from "lucide-react"
+import { Download, FileSpreadsheet, RefreshCw, Lock, FileText, Store, ShoppingCart, IndianRupee, Calculator, BarChart3, ReceiptText, Calendar, ChevronDown, CalendarRange } from "lucide-react"
 import { call, money, planEntitlements } from "../lib/utils"
 import { saveReceiptAsPdf } from "../lib/printReceipt"
 import "../styles/GstReport.css"
@@ -18,6 +18,41 @@ const th = { padding: "7px 8px", fontSize: "11px", fontWeight: 800, color: muted
 const td = { padding: "7px 8px", fontSize: "12.5px", color: ink, textAlign: "right", borderBottom: `1px solid ${line}`, whiteSpace: "nowrap" }
 const left = { textAlign: "left" }
 const bold = { fontWeight: 800 }
+
+// the hero's drawing: a GST sheet with a rising bar chart and a green tick (decoration only)
+function GstArt() {
+  return (
+    <svg className="gst-art" viewBox="0 0 300 190" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="gstArtBar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#38bdf8" />
+          <stop offset="1" stopColor="#0369a1" />
+        </linearGradient>
+        <linearGradient id="gstArtTick" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#38bdf8" />
+          <stop offset="1" stopColor="#0284c7" />
+        </linearGradient>
+        <filter id="gstArtShadow" x="-20%" y="-20%" width="140%" height="150%">
+          <feDropShadow dx="0" dy="8" stdDeviation="9" floodColor="#0369a1" floodOpacity="0.16" />
+        </filter>
+      </defs>
+      <ellipse cx="168" cy="176" rx="120" ry="10" fill="#bae6fd" opacity="0.45" />
+      <g transform="rotate(-6 150 90)" filter="url(#gstArtShadow)">
+        <rect x="70" y="18" width="160" height="150" rx="16" fill="#ffffff" />
+        <text x="92" y="58" fontFamily="inherit" fontSize="26" fontWeight="800" fill="#0f172a">GST</text>
+        <rect x="92" y="72" width="104" height="8" rx="4" fill="#bae6fd" />
+        <rect x="92" y="88" width="84" height="8" rx="4" fill="#e0f2fe" />
+        <rect x="92" y="104" width="60" height="8" rx="4" fill="#e0f2fe" />
+      </g>
+      <rect x="168" y="132" width="16" height="36" rx="4" fill="url(#gstArtBar)" />
+      <rect x="192" y="112" width="16" height="56" rx="4" fill="url(#gstArtBar)" />
+      <rect x="216" y="90" width="16" height="78" rx="4" fill="url(#gstArtBar)" />
+      <rect x="240" y="66" width="16" height="102" rx="4" fill="url(#gstArtBar)" />
+      <circle cx="262" cy="128" r="24" fill="url(#gstArtTick)" stroke="#ffffff" strokeWidth="5" />
+      <path d="M251 128.5l7.5 7.5 14-15" fill="none" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
 
 const num = (n) => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2)
 
@@ -124,91 +159,116 @@ export function GstReport({ user }) {
     try { await saveReceiptAsPdf("gst-report-sheet", { pageWidth: "a4", filename: `${fileBase}.pdf` }) } finally { setBusy(false) }
   }
 
+  const noRates = (data?.by_rate || []).length === 0
+  const noBills = (data?.bills || []).length === 0
+  // nothing to list: the two empty notes side by side, as one calm row
+  const split = noRates && noBills && !isYear
+  const periodText = data ? periodLabel : monthName(pick && pick !== "year" ? pick : months[months.length - 1])
+
   return (
     <div className="page gst-page fade-in">
-      <div className="page-intro">
-        <div>
-          <span className="menu-eyebrow"><Landmark size={13} /> {t("gst.eyebrow", "TAX")}</span>
-          <h1 className="menu-main-title">{t("gst.title", "GST report")}</h1>
-          <p className="menu-sub-title">
-            {canYear
-              ? t("gst.subtitleYear", "Your GST for the whole plan year, or month by month.")
-              : t("gst.subtitleLast", "Your GST for last month, ready for filing.")}
-          </p>
-        </div>
-      </div>
-
-      <div className="gst-toolbar">
-        {canYear ? (
-          <div className="gst-periods" role="tablist" aria-label={t("gst.period", "Period")}>
-            <button type="button" role="tab" aria-selected={pick === "year"} className={pick === "year" ? "on" : ""} onClick={() => setPick("year")}>
-              {t("gst.wholeYear", "Whole year")}
-            </button>
-            {[...months].reverse().map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={pick === k} className={pick === k ? "on" : ""} onClick={() => setPick(k)}>
-                {monthName(k, false)}
-              </button>
-            ))}
+      <section className="gst-hero">
+        <div className="gst-hero-main">
+          <div className="gst-hero-icon" aria-hidden="true">
+            <FileText size={40} strokeWidth={1.7} />
+            <span>GST</span>
           </div>
-        ) : (
-          <span className="gst-period-fixed">{monthName(data?.month || months[0])}</span>
-        )}
-        <div className="gst-actions">
-          <button type="button" className="gst-btn" onClick={load} disabled={loading} aria-label={t("todayStats.refresh", "Refresh")}>
-            <RefreshCw size={15} className={loading ? "spin" : ""} />
-          </button>
-          {data?.can_download && (
-            <>
-              <button type="button" className="gst-btn text" onClick={downloadExcel} disabled={!data}>
-                <FileSpreadsheet size={15} /> Excel
-              </button>
-              <button type="button" className="gst-btn text primary" onClick={downloadPdf} disabled={!data || busy}>
-                <Download size={15} /> {busy ? t("gst.saving", "Saving…") : "PDF"}
-              </button>
-            </>
-          )}
+          <div className="gst-hero-text">
+            <h1>{t("gst.title", "GST report")}</h1>
+            <p>
+              {canYear
+                ? t("gst.subtitleYear", "Your GST for the whole plan year, or month by month.")
+                : t("gst.subtitleLast", "Your GST for last month, ready for filing.")}
+            </p>
+            {canYear ? (
+              <label className="gst-period-pick">
+                {pick === "year" ? <CalendarRange size={18} /> : <Calendar size={18} />}
+                <span>{pick === "year" ? t("gst.wholeYear", "Whole year") : monthName(pick)}</span>
+                <ChevronDown size={17} />
+                <select value={pick || ""} onChange={(e) => setPick(e.target.value)} aria-label={t("gst.period", "Period")}>
+                  <option value="year">{t("gst.wholeYear", "Whole year")}</option>
+                  {[...months].reverse().map((k) => <option key={k} value={k}>{monthName(k)}</option>)}
+                </select>
+              </label>
+            ) : (
+              <span className="gst-period-pick fixed">
+                <Calendar size={18} />
+                <span>{periodText}</span>
+              </span>
+            )}
+          </div>
         </div>
-      </div>
+        <div className="gst-hero-side">
+          <GstArt />
+          <div className="gst-actions">
+            <button type="button" className="gst-btn" onClick={load} disabled={loading} aria-label={t("todayStats.refresh", "Refresh")} title={t("todayStats.refresh", "Refresh")}>
+              <RefreshCw size={17} className={loading ? "spin" : ""} />
+            </button>
+            {data?.can_download && (
+              <>
+                <button type="button" className="gst-btn text excel" onClick={downloadExcel} disabled={!data}>
+                  <FileSpreadsheet size={17} /> Excel
+                </button>
+                <button type="button" className="gst-btn text primary" onClick={downloadPdf} disabled={!data || busy}>
+                  <Download size={17} /> {busy ? t("gst.saving", "Saving…") : "PDF"}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
 
       {error && <div className="gst-error">{error}</div>}
       {!data && !error && <div className="gst-loading">{t("common.loading", "Loading…")}</div>}
 
       {data && (
         <div className="gst-sheet-wrap">
-          <div id="gst-report-sheet" style={{ background: "#fff", color: ink, padding: "4px 2px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
-              <div>
-                <div style={{ fontSize: 16, fontWeight: 800 }}>{data.shop?.name || ""}</div>
-                {data.shop?.address && <div style={{ fontSize: 12, color: muted }}>{data.shop.address}</div>}
-                {data.shop?.gstin && <div style={{ fontSize: 12, color: muted }}>GSTIN: <b style={{ color: ink }}>{data.shop.gstin}</b></div>}
+          <div id="gst-report-sheet" className="gst-sheet">
+            <div className="gst-sheet-head">
+              <div className="gst-shop">
+                <span className="gst-shop-icon" aria-hidden="true"><Store size={26} /></span>
+                <div>
+                  <div className="gst-shop-name">{data.shop?.name || ""}</div>
+                  {data.shop?.address && <div className="gst-shop-sub">{data.shop.address}</div>}
+                  {data.shop?.gstin && <div className="gst-shop-sub">GSTIN: <b>{data.shop.gstin}</b></div>}
+                </div>
               </div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: 15, fontWeight: 800 }}>{t("gst.title", "GST report")}</div>
-                <div style={{ fontSize: 12, color: muted }}>{periodLabel}</div>
+              <div className="gst-sheet-period">
+                <b>{t("gst.title", "GST report")}</b>
+                <span>{periodLabel}</span>
               </div>
             </div>
 
             <div className="gst-kpis">
               {[
-                [t("gst.taxable", "Taxable value"), s.taxable],
-                [t("gst.cgst", "CGST"), s.cgst],
-                [t("gst.sgst", "SGST"), s.sgst],
-                [t("gst.totalGst", "Total GST"), s.gst, true]
-              ].map(([label, v, hero]) => (
-                <div key={label} className={`gst-kpi ${hero ? "hero" : ""}`} style={{ border: `1px solid ${line}`, borderRadius: 12, padding: "10px 12px" }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 700, color: muted }}>{label}</div>
-                  <div style={{ fontSize: 19, fontWeight: 900, color: hero ? "#0369a1" : ink }}>{money(v || 0)}</div>
+                ["taxable", t("gst.taxable", "Taxable value"), s.taxable, <ShoppingCart key="i" size={22} />],
+                ["cgst", t("gst.cgst", "CGST"), s.cgst, <IndianRupee key="i" size={20} strokeWidth={2.4} />],
+                ["sgst", t("gst.sgst", "SGST"), s.sgst, <IndianRupee key="i" size={20} strokeWidth={2.4} />],
+                ["total", t("gst.totalGst", "Total GST"), s.gst, <Calculator key="i" size={22} />]
+              ].map(([tone, label, v, icon]) => (
+                <div key={tone} className={`gst-kpi tone-${tone}`}>
+                  <span className="gst-kpi-icon" aria-hidden="true">{icon}</span>
+                  <div className="gst-kpi-text">
+                    <div className="gst-kpi-label">{label}</div>
+                    <div className="gst-kpi-value">{money(v || 0)}</div>
+                  </div>
                 </div>
               ))}
             </div>
-            <p style={{ fontSize: 12, color: muted, margin: "8px 0 14px" }}>
+            <p className="gst-summary-line">
               {t("gst.summaryLine", "{{gst}} of {{bills}} bills had GST · sales including GST {{sales}}", { gst: s.gst_bills || 0, bills: s.bills || 0, sales: money(s.sales || 0) })}
             </p>
 
-            <h3 style={{ fontSize: 14, margin: "6px 0" }}>{t("gst.byRate", "By GST rate")}</h3>
-            {(data.by_rate || []).length === 0 ? (
-              <p style={{ fontSize: 12.5, color: muted }}>{t("gst.noGst", "No bills with GST in this period. Set GST rates on your items to see them here.")}</p>
-            ) : (
+            <div className={`gst-sections${split ? " split" : ""}`}>
+            <section className="gst-section">
+            <div className="gst-section-head">
+              <BarChart3 size={22} aria-hidden="true" />
+              <div>
+                <h3>{t("gst.byRate", "By GST rate")}</h3>
+                {noRates && <p>{t("gst.noGst", "No bills with GST in this period. Set GST rates on your items to see them here.")}</p>}
+              </div>
+            </div>
+            {noRates ? null : (
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
@@ -242,9 +302,14 @@ export function GstReport({ user }) {
               </div>
             )}
 
+            </section>
+
             {isYear && (
-              <>
-                <h3 style={{ fontSize: 14, margin: "18px 0 6px" }}>{t("gst.byMonth", "By month")}</h3>
+              <section className="gst-section">
+                <div className="gst-section-head">
+                  <CalendarRange size={22} aria-hidden="true" />
+                  <div><h3>{t("gst.byMonth", "By month")}</h3></div>
+                </div>
                 <div style={{ overflowX: "auto" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
@@ -271,13 +336,18 @@ export function GstReport({ user }) {
                     </tbody>
                   </table>
                 </div>
-              </>
+              </section>
             )}
 
-            <h3 style={{ fontSize: 14, margin: "18px 0 6px" }}>{t("gst.billsWithGst", "Bills with GST")} ({(data.bills || []).length})</h3>
-            {(data.bills || []).length === 0 ? (
-              <p style={{ fontSize: 12.5, color: muted }}>{t("gst.noBills", "No bills with GST in this period.")}</p>
-            ) : (
+            <section className="gst-section">
+            <div className="gst-section-head">
+              <ReceiptText size={22} aria-hidden="true" />
+              <div>
+                <h3>{t("gst.billsWithGst", "Bills with GST")} ({(data.bills || []).length})</h3>
+                {noBills && <p>{t("gst.noBills", "No bills with GST in this period.")}</p>}
+              </div>
+            </div>
+            {noBills ? null : (
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
@@ -309,6 +379,8 @@ export function GstReport({ user }) {
                 </table>
               </div>
             )}
+            </section>
+            </div>
           </div>
         </div>
       )}

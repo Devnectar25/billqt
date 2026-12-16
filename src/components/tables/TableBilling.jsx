@@ -22,6 +22,7 @@ import {
   Tag,
   Percent
 } from "lucide-react"
+import { defaultImageFor, fitProductPhoto } from "../../lib/defaultImages"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../../lib/translator"
 import {
@@ -57,6 +58,7 @@ import { Spinner } from "../common/Skeleton"
 import "../../styles/NewBillFlow.css"
 import { EmptyMenuGuide } from "../common/EmptyMenuGuide"
 import { productGroupOf, productGroupChips, productGroupLabel } from "../../lib/productGroups"
+import { GroupFilterSelect } from "../common/GroupFilterSelect"
 import { shopPaymentModes, shopDefaultPaymentMode, shopSplitPayment, SPLIT_PAYMENT } from "../../lib/paymentModes"
 import { UpiPayCard } from "../common/UpiQr"
 import { SplitPaymentEditor, newSplit, splitPaymentMode, splitStatus, splitParts } from "../common/SplitPayment"
@@ -1215,6 +1217,20 @@ export function TableBilling({
                 })}
               </div>
             )}
+            {/* phones and small tablets: the same filter as one dropdown */}
+            {!loadingMenu && groupChips.length > 1 && (
+              <GroupFilterSelect
+                groups={groupChips.map((g) => ({ id: g.id, icon: g.icon, label: productGroupLabel(t, groupBType, g) }))}
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+                counts={groupChips.reduce((acc, g) => {
+                  acc[g.id] = userMenuItems.filter((it) => productGroupOf(it, groupBType) === g.id).length
+                  return acc
+                }, { all: userMenuItems.length })}
+                allLabel={t("productGroups.all", "All")}
+                ariaLabel={t("productGroups.filter", "Filter products")}
+              />
+            )}
 
             <div className="nb-menu-main">
 
@@ -1262,6 +1278,7 @@ export function TableBilling({
                             src={itemImg}
                             alt={item.name}
                             className="nb-item-thumb"
+                            onLoad={fitProductPhoto}
                             onError={(e) => {
                               e.target.style.display = "none"
                               if (e.target.nextSibling) e.target.nextSibling.style.display = "flex"
@@ -1269,7 +1286,7 @@ export function TableBilling({
                           />
                         ) : null}
                         <div className="nb-item-thumb-placeholder" style={{ display: itemImg ? "none" : "flex" }}>
-                          <Utensils size={18} />
+                          <img className="nb-item-default-img" src={defaultImageFor({ name: item.name, businessType: "hotel", category: item.category })} alt="" />
                         </div>
 
                         <div className="nb-item-info">
@@ -1435,6 +1452,11 @@ export function TableBilling({
               <span>{t("tables.viewBill", "View Bill")}</span>
               <ArrowRight size={16} />
             </button>
+            {/* save the order to the room / table without opening the bill: it stays occupied with these items */}
+            <button type="button" className="tb-save-order-btn" onClick={handleSaveBill} disabled={isSaving || items.length === 0}>
+              {busyAction === "save" ? <Spinner size={16} /> : <Save size={16} />}
+              <span>{busyAction === "save" ? t("bills.saving", "Saving...") : t("bills.saveBill", "Save Bill")}</span>
+            </button>
           </div>
         </div>
         )}
@@ -1498,7 +1520,7 @@ export function TableBilling({
                 <p style={{ margin: 0, fontSize: "0.85rem", fontWeight: 600 }}>{t("tables.previewEmpty", "Add items to see the bill summary.")}</p>
               </div>
             ) : (
-              <div className="nb-summary-items-list" style={{ maxHeight: "180px", overflowY: "auto", margin: "0.4rem 0 0.8rem", paddingRight: "4px" }}>
+              <div className="nb-summary-items-list" style={{ margin: "0.4rem 0 0.8rem" }}>
                 {items.map((it, idx) => (
                   <div key={it.id || idx} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.32rem 0", fontSize: "0.8rem", borderBottom: "1px dashed #f1f5f9" }}>
                     <div style={{ flex: 1, minWidth: 0, paddingRight: "0.5rem" }}>
@@ -1836,12 +1858,18 @@ export function TableBilling({
 
       {/* Phones: the added items are below the menu, so this bar shows the count and opens the bill */}
       {step === "order" && items.length > 0 && createPortal(
-        <button type="button" className="tb-order-bar" ref={orderBarRef} onClick={showBill}>
-          <span className="tb-order-bar-count">
-            {formatNum(totalItemsCount)} {totalItemsCount === 1 ? t("history.item", "item") : t("history.items", "items")} • {money(total)}
-          </span>
-          <span className="tb-order-bar-go">{t("tables.viewBill", "View Bill")} <ArrowRight size={16} /></span>
-        </button>,
+        <div className="tb-order-bar" ref={orderBarRef}>
+          <button type="button" className="tb-order-bar-save" onClick={handleSaveBill} disabled={isSaving} aria-label={t("bills.saveBill", "Save Bill")}>
+            {busyAction === "save" ? <Spinner size={15} /> : <Save size={15} />}
+            <span>{t("common.save", "Save")}</span>
+          </button>
+          <button type="button" className="tb-order-bar-main" onClick={showBill}>
+            <span className="tb-order-bar-count">
+              {formatNum(totalItemsCount)} {totalItemsCount === 1 ? t("history.item", "item") : t("history.items", "items")} • {money(total)}
+            </span>
+            <span className="tb-order-bar-go">{t("tables.viewBill", "View Bill")} <ArrowRight size={16} /></span>
+          </button>
+        </div>,
         document.body
       )}
 

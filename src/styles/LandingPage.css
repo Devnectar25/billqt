@@ -1470,3 +1470,58 @@
 .lp-receipt-a4 { width: 210px; padding: 10px 14px 48px; font-size: 9.5px; }
 /* the stage is the size reference for the phone (100cqh = the stage's height) */
 .lp-stage { container-type: size; }
+
+/* every business type, in three columns by how they bill (landing/BusinessTypes.jsx) */
+.lp-types {
+  margin-top: 28px;
+  padding: 26px;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid var(--lp-line);
+  box-shadow: 0 24px 50px -40px rgba(12, 31, 65, 0.45);
+}
+.lp-types-head { text-align: center; margin-bottom: 20px; }
+.lp-types-head h3 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 800; color: var(--lp-ink); letter-spacing: -0.01em; }
+.lp-types-head p { margin: 0; font-size: 0.95rem; color: var(--lp-text); }
+.lp-types-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lp-types-col {
+  padding: 18px;
+  border-radius: 16px;
+  background: #f8fbff;
+  border: 1px solid #e0f2fe;
+}
+.lp-types-col header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.lp-types-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #0ea5e9, #0369a1);
+  color: #ffffff;
+}
+.lp-types-col h4 { margin: 0 0 2px; font-size: 1rem; font-weight: 800; color: var(--lp-ink); }
+.lp-types-col header p { margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--lp-muted); }
+.lp-types-col ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lp-types-col li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px 6px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--lp-line);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+}
+.lp-types-col li span { font-size: 1rem; line-height: 1; }
+
+@media (max-width: 980px) {
+  .lp-types-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .lp-types { padding: 18px 14px; }
+}

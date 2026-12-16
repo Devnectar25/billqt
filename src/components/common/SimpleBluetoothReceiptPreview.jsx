@@ -1,4 +1,7 @@
+import { useEffect, useState } from "react"
 import { parseSplitPayment } from "../../lib/paymentModes"
+import { cropLogo } from "../../lib/printerService"
+import { seatLine } from "../../lib/roomLabels"
 import "./SimpleBluetoothReceiptPreview.css"
 
 const formatAmount = (value) => `Rs.${(Math.round((Number(value) || 0) * 100) / 100).toFixed(2)}`
@@ -10,16 +13,41 @@ const formatQuantity = (item) => {
   return unit ? `${quantity} ${unit}` : String(quantity)
 }
 
+// The logo with its blank edges cut off, as the printer prints it (the picture as it is when its pixels cannot be read)
+function useTrimmedLogo(src) {
+  const [trimmed, setTrimmed] = useState({ src: "", url: "" })
+  useEffect(() => {
+    if (!src) return undefined
+    let live = true
+    const img = new Image()
+    img.crossOrigin = "anonymous"
+    img.onload = () => {
+      const cv = cropLogo(img)
+      let url = ""
+      try { url = cv ? cv.toDataURL("image/png") : "" } catch { url = "" }
+      if (live) setTrimmed({ src, url })
+    }
+    img.src = src
+    return () => { live = false }
+  }, [src])
+  return trimmed.src === src && trimmed.url ? trimmed.url : src
+}
+
 // What the 58 mm Bluetooth printer prints: buildBluetoothReceipt in lib/printerService.js is the paper copy. Change the two together.
 export function SimpleBluetoothReceiptPreview({ data = {} }) {
   const items = Array.isArray(data.items) ? data.items : []
   const payment = String(data.payment || "Cash")
   const paid = !/credit/i.test(payment)
   const split = parseSplitPayment(payment)
+  const logoSrc = useTrimmedLogo(data.logo_url || data.logo || "")
 
   return (
     <article className="simple-bt-receipt" aria-label="Bluetooth receipt preview">
       <header className="simple-bt-receipt-header">
+        {/* the shop logo, as the printer prints it: centred above the name, in black and white */}
+        {logoSrc && (
+          <img className="simple-bt-receipt-logo" src={logoSrc} alt="" onError={(e) => { e.currentTarget.style.display = "none" }} />
+        )}
         <strong>{data.shopName || "Shop"}</strong>
         {data.address && <span>{data.address}</span>}
         {data.phone && <span>Ph: {data.phone}</span>}
@@ -28,7 +56,7 @@ export function SimpleBluetoothReceiptPreview({ data = {} }) {
 
       <div className="simple-bt-receipt-meta">
         {data.invoiceNo && <span>#{data.invoiceNo}</span>}
-        {data.tableNumber && <span>Table: {data.tableNumber}</span>}
+        {seatLine(data.tableNumber) && <span>{seatLine(data.tableNumber)}</span>}
         {data.date && <span>{data.date}</span>}
         {data.customerName && (
           <span>

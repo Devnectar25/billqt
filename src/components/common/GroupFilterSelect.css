@@ -1,0 +1,34 @@
+/* the product group filter as a dropdown (GroupFilterSelect.jsx): phones and small tablets only, in place of the
+   filter chips of New Bill, table / room billing and My Menu */
+.nb-group-select { display: none; }
+@media (max-width: 899px) {
+  .nb-group-select {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin: 2px 0 10px;
+    grid-column: 1 / -1;
+  }
+  .nb-group-select select {
+    width: 100%;
+    height: 42px;
+    padding: 0 38px 0 38px;
+    border: 1px solid #bae6fd;
+    border-radius: 12px;
+    background: #f8fcff;
+    color: #0c1f41;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .nb-group-select select:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+  .nb-group-select-icon,
+  .nb-group-select-chev { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; color: #0284c7; }
+  .nb-group-select-icon { left: 13px; }
+  .nb-group-select-chev { right: 13px; color: #64748b; }
+}

@@ -109,3 +109,13 @@
   color: #000;
   border-color: #000;
 }
+
+/* the shop logo: at most 256 x 200 of the paper's 384 dots, as printed, in black and white */
+.simple-bt-receipt-logo {
+  display: block;
+  max-width: 67%;
+  max-height: 120px;
+  margin: 0 auto 12px; /* clear space to the shop name, like the paper (22 dots, about 3 mm) */
+  object-fit: contain;
+  filter: grayscale(1) contrast(1.15);
+}

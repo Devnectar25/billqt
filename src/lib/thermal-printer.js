@@ -263,6 +263,8 @@ export class Receipt {
   text(str = '')        { return this._bytes(this._encode(str)); }
   line(str = '')        { return this.text(str)._push(CR, LF); }
   feed(n = 1)           { for (let i = 0; i < n; i++) this._push(CR, LF); return this; }
+  /** Feed exactly n dots of paper (ESC J n; 8 dots = 1 mm on a 203 dpi printer), for gaps smaller than a line. */
+  feedDots(n = 8)       { const d = Math.max(0, Math.min(255, Math.round(n))); return d ? this._push(ESC, 0x4a, d) : this; }
 
   /** Width in characters at the current text size (call with your size multiplier). */
   cols(mult = 1) { return Math.floor(this.width / mult); }

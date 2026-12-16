@@ -239,29 +239,27 @@ export function KhataBook({ user, shop }) {
 
   const prevMonth = shiftMonth(month, -1)
   const monthBar = (
-    <>
-      <div className="khata-month-bar">
-        <button type="button" className="khata-month-btn" onClick={() => { setYearView(false); setMonth(prevMonth) }}
-          disabled={!yearView && !monthOpen(prevMonth)} aria-label={t("khata.prevMonth", "Previous month")}>
-          <ChevronLeft size={18} />
-        </button>
-        <div className="khata-month-label">
-          <strong>{yearView ? t("khata.wholeYear", "Whole year") : monthLabel}</strong>
-          {(yearView || !isCurrentMonth) && (
-            <button type="button" className="khata-month-today" onClick={() => { setYearView(false); setMonth(thisMonth()) }}>{t("khata.thisMonth", "This month")}</button>
-          )}
-          {hasYear && !yearView && (
-            <button type="button" className="khata-month-today" onClick={() => setYearView(true)}>{t("khata.wholeYear", "Whole year")}</button>
-          )}
-        </div>
-        <button type="button" className="khata-month-btn" onClick={() => setMonth((m) => shiftMonth(m, 1))} disabled={yearView || isCurrentMonth} aria-label={t("khata.nextMonth", "Next month")}>
-          <ChevronRight size={18} />
-        </button>
+    <div className="khata-month-bar">
+      <button type="button" className="khata-month-btn" onClick={() => { setYearView(false); setMonth(prevMonth) }}
+        disabled={!yearView && !monthOpen(prevMonth)} aria-label={t("khata.prevMonth", "Previous month")}>
+        <ChevronLeft size={17} />
+      </button>
+      <div className="khata-month-label">
+        <strong>{yearView ? t("khata.wholeYear", "Whole year") : monthLabel}</strong>
+        {(yearView || !isCurrentMonth) && (
+          <button type="button" className="khata-month-today" onClick={() => { setYearView(false); setMonth(thisMonth()) }}>{t("khata.thisMonth", "This month")}</button>
+        )}
+        {hasYear && !yearView && (
+          <button type="button" className="khata-month-today" onClick={() => setYearView(true)}>{t("khata.wholeYear", "Whole year")}</button>
+        )}
       </div>
-      {allowedMonths && !hasYear && (
-        <p className="khata-plan-note">{t("khata.planTwoMonths", "Your plan keeps this month and last month's full khata (as a backup of the month that closed).")}</p>
-      )}
-    </>
+      <button type="button" className="khata-month-btn" onClick={() => setMonth((m) => shiftMonth(m, 1))} disabled={yearView || isCurrentMonth} aria-label={t("khata.nextMonth", "Next month")}>
+        <ChevronRight size={17} />
+      </button>
+    </div>
+  )
+  const planNote = allowedMonths && !hasYear && (
+    <p className="khata-plan-note">{t("khata.planTwoMonths", "Your plan keeps this month and last month's full khata (as a backup of the month that closed).")}</p>
   )
 
   return (
@@ -270,57 +268,80 @@ export function KhataBook({ user, shop }) {
         <>
           <div className="khata-head">
             <div className="khata-head-titles">
-              <span className="khata-head-icon"><BookOpen size={22} /></span>
+              <span className="khata-head-icon"><BookOpen size={24} /></span>
               <div>
                 <h1>{t("khata.title", "Khata")}</h1>
                 <p>{t("khata.subtitle", "Regular customers who take on credit and pay at the end of the month.")}</p>
               </div>
             </div>
-            <button type="button" className="khata-primary-btn" onClick={() => setCustomerForm({ name: "", phone: "" })}>
-              <Plus size={17} /> {t("khata.addCustomer", "Add customer")}
-            </button>
+            <div className="khata-head-right">
+              <svg className="khata-banner-art" viewBox="0 0 180 76" fill="none" aria-hidden="true">
+                <rect x="12" y="10" width="96" height="58" rx="12" fill="#ffffff" stroke="#bae6fd" strokeWidth="1.5" />
+                <rect x="24" y="22" width="44" height="6" rx="3" fill="#bae6fd" />
+                <rect x="24" y="34" width="68" height="5" rx="2.5" fill="#e2e8f0" />
+                <rect x="24" y="45" width="52" height="5" rx="2.5" fill="#e2e8f0" />
+                <rect x="92" y="18" width="76" height="48" rx="12" fill="#0284c7" />
+                <rect x="103" y="29" width="28" height="5" rx="2.5" fill="rgba(255,255,255,0.45)" />
+                <rect x="103" y="40" width="52" height="8" rx="4" fill="#ffffff" />
+                <circle cx="152" cy="31" r="7" fill="rgba(255,255,255,0.22)" />
+              </svg>
+              <button type="button" className="khata-primary-btn" onClick={() => setCustomerForm({ name: "", phone: "" })}>
+                <Plus size={17} /> {t("khata.addCustomer", "Add customer")}
+              </button>
+            </div>
           </div>
 
-          {monthBar}
+          <div className="khata-toolbar">
+            {monthBar}
+            {!yearView && customers.length > 0 && (
+              <div className="khata-search">
+                <Search size={16} />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t("khata.searchPlaceholder", "Search customer by name or mobile")}
+                />
+              </div>
+            )}
+          </div>
+          {planNote}
 
           {yearView ? (
             <KhataYear locale={locale} onOpenMonth={(m) => { setYearView(false); setMonth(m) }} />
           ) : <>
           <section className="khata-stats">
             <div className="khata-stat due">
-              <span className="khata-stat-label"><Wallet size={15} /> {t("khata.toCollect", "To collect")}</span>
+              <div className="khata-stat-top">
+                <span className="khata-stat-icon"><Wallet size={17} /></span>
+                <span className="khata-stat-label">{t("khata.toCollect", "To collect")}</span>
+              </div>
               <strong>{money(totals.closing)}</strong>
               <small>{t("khata.owingCount", "{{n}} of {{total}} customers owe", { n: totals.owing, total: totals.customers })}</small>
             </div>
             <div className="khata-stat">
-              <span className="khata-stat-label"><ArrowUpRight size={15} /> {t("khata.creditThisMonth", "Given on credit")}</span>
+              <div className="khata-stat-top">
+                <span className="khata-stat-icon credit"><ArrowUpRight size={17} /></span>
+                <span className="khata-stat-label">{t("khata.creditThisMonth", "Given on credit")}</span>
+              </div>
               <strong>{money(totals.credit)}</strong>
               <small>{monthLabel}</small>
             </div>
             <div className="khata-stat got">
-              <span className="khata-stat-label"><ArrowDownLeft size={15} /> {t("khata.receivedThisMonth", "Received")}</span>
+              <div className="khata-stat-top">
+                <span className="khata-stat-icon got"><ArrowDownLeft size={17} /></span>
+                <span className="khata-stat-label">{t("khata.receivedThisMonth", "Received")}</span>
+              </div>
               <strong>{money(totals.paid)}</strong>
               <small>{monthLabel}</small>
             </div>
           </section>
 
-          {customers.length > 0 && (
-            <div className="khata-search">
-              <Search size={16} />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t("khata.searchPlaceholder", "Search customer by name or mobile")}
-              />
-            </div>
-          )}
-
           {loading && !summary ? (
             <div className="khata-empty">{t("common.loading", "Loading…")}</div>
           ) : customers.length === 0 ? (
             <div className="khata-empty">
-              <Users size={38} />
+              <span className="khata-empty-icon"><Users size={30} /></span>
               <h3>{t("khata.emptyTitle", "No khata customers yet")}</h3>
               <p>{t("khata.emptyText", "Add the regulars who take tea and snacks daily and pay at the end of the month.")}</p>
               <button type="button" className="khata-primary-btn" onClick={() => setCustomerForm({ name: "", phone: "" })}>
@@ -392,7 +413,10 @@ export function KhataBook({ user, shop }) {
                 </div>
               </header>
 
-              {monthBar}
+              <div className="khata-toolbar">
+                {monthBar}
+              </div>
+              {planNote}
 
               <section className="khata-balance">
                 <div><small>{t("khata.opening", "From earlier")}</small><strong>{money(detail.opening)}</strong></div>

@@ -5,6 +5,7 @@ import { useDbTranslation } from "../lib/translator"
 import { Code128Barcode } from "../lib/code128"
 import { unitLabel } from "../lib/units"
 import { paymentLabel, parseSplitPayment } from "../lib/paymentModes"
+import { isRoomMode, seatNumber } from "../lib/roomLabels"
 
 // Fits the barcode inside narrow (58mm) rolls without the card chrome it has in the barcode modal
 const RECEIPT_BARCODE_STYLE = { padding: 0, border: "none", borderRadius: 0, maxWidth: "100%" }
@@ -76,8 +77,12 @@ export function RealisticReceiptView({ template }) {
     ? <img src={shopLogoSrc} alt="Shop Logo" className="receipt-shop-logo" style={{ maxHeight: "80px", maxWidth: "160px", objectFit: "contain", margin: "0 auto 0.35rem", display: "block" }} />
     : null)
   const rawTableNumber = data.tableNumber || data.table_number || data.table || data.tableName || ""
-  const cleanTableNum = String(rawTableNumber).replace(/^(?:table|टेबल)[-_\s]*/i, "")
+  const cleanTableNum = seatNumber(rawTableNumber)
   const tableNumber = rawTableNumber ? (/^\d+$/.test(cleanTableNum) ? formatNum(cleanTableNum) : rawTableNumber) : ""
+  // a hotel bills rooms with the table system: its bill says "Room: 3"
+  const rooms = isRoomMode()
+  const seatLbl = rooms ? lbl("Room:", "रूम:", "रूम:") : lbl("Table:", "टेबल:", "टेबल:")
+  const seatLblCaps = rooms ? lbl("ROOM:", "रूम:", "रूम:") : lbl("TABLE:", "टेबल:", "टेबल:")
 
   const renderGstHeader = () => {
     if (!data.showGstOnBill || !data.gst) return null
@@ -165,7 +170,7 @@ export function RealisticReceiptView({ template }) {
           {/* bill number, table and date: one under the other, centred */}
           <div className="minimal-meta-clean receipt-meta minimal-meta-centered" style={{ margin: "0.4rem 0", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "2px", fontSize: "0.82rem", fontWeight: 700, color: "#0f172a", borderBottom: "1px solid #0f172a", paddingBottom: "0.3rem" }}>
             <span style={{ whiteSpace: "nowrap" }}>#{formatNum(data.invoiceNo)}</span>
-            {tableNumber && <span style={{ background: "#f1f5f9", padding: "1px 6px", borderRadius: "4px", fontSize: "0.78rem" }}>{lbl("Table:", "टेबल:", "टेबल:")} {tableNumber}</span>}
+            {tableNumber && <span style={{ background: "#f1f5f9", padding: "1px 6px", borderRadius: "4px", fontSize: "0.78rem" }}>{seatLbl} {tableNumber}</span>}
             <span style={{ whiteSpace: "nowrap" }}>{formatNum(data.date)}</span>
           </div>
 
@@ -255,7 +260,7 @@ export function RealisticReceiptView({ template }) {
           <div className="classic-meta-grid" style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.74rem", padding: "0.5rem 0.6rem", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: "6px", margin: "0.5rem 0", color: "#0f172a" }}>
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("INVOICE:", "पावती क्र.:", "चालान क्र.:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>#{formatNum(data.invoiceNo)}</b></div>
             {tableNumber && (
-              <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("TABLE:", "टेबल:", "टेबल:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
+              <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{seatLblCaps}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
             )}
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("DATE:", "दिनांक:", "दिनांक:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{formatNum(data.date)}</b></div>
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("PAYMENT:", "पेमेंट:", "भुगतान:")}</span> <b style={{ ...payWrap, fontWeight: 700 }}>{payText} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
@@ -352,7 +357,7 @@ export function RealisticReceiptView({ template }) {
           <div className="pro-meta-bar receipt-meta" style={{ display: "flex", flexDirection: "column", gap: "4px", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: "6px", padding: "0.5rem 0.6rem", fontSize: "0.74rem", margin: "0.5rem 0", color: "#0f172a" }}>
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("BILL NO:", "बिल क्र.:", "बिल नं.:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>#{formatNum(data.invoiceNo)}</b></div>
             {tableNumber && (
-              <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("TABLE:", "टेबल:", "टेबल:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
+              <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{seatLblCaps}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
             )}
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("DATE:", "दिनांक:", "दिनांक:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{formatNum(data.date)}</b></div>
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("PAY:", "पेमेंट:", "भुगतान:")}</span> <b style={{ ...payWrap, fontWeight: 700 }}>{payText} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
@@ -444,7 +449,7 @@ export function RealisticReceiptView({ template }) {
           {/* Bill Meta */}
           <div className="receipt-meta" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "2px 8px", fontSize: "0.8rem", fontWeight: 700, margin: "0.35rem 0", color: "#0f172a" }}>
             <span style={{ whiteSpace: "nowrap", flexShrink: 0 }}>{lbl("BILL:", "बिल:", "बिल:")} #{formatNum(data.invoiceNo)}</span>
-            {tableNumber && <span style={{ whiteSpace: "nowrap", flexShrink: 0 }}>TBL: {tableNumber}</span>}
+            {tableNumber && <span style={{ whiteSpace: "nowrap", flexShrink: 0 }}>{rooms ? "RM" : "TBL"}: {tableNumber}</span>}
             <span style={{ whiteSpace: "nowrap", flexShrink: 0, marginLeft: "auto" }}>{formatNum(data.date)}</span>
           </div>
 
@@ -537,7 +542,7 @@ export function RealisticReceiptView({ template }) {
           {/* Meta Line */}
           <div className="receipt-meta" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "2px 8px", borderBottom: "1.5px solid #e2e8f0", padding: "0.4rem 0", fontSize: "0.8rem", fontWeight: 600, color: "#0f172a" }}>
             <span style={{ whiteSpace: "nowrap", flexShrink: 0 }}>{lbl("Invoice:", "पावती:", "चालान:")} <b>#{formatNum(data.invoiceNo)}</b></span>
-            {tableNumber && <span style={{ background: "#e0f2fe", color: "#0369a1", padding: "1px 6px", borderRadius: "4px", fontSize: "0.75rem", fontWeight: 700 }}>{lbl("Table:", "टेबल:", "टेबल:")} {tableNumber}</span>}
+            {tableNumber && <span style={{ background: "#e0f2fe", color: "#0369a1", padding: "1px 6px", borderRadius: "4px", fontSize: "0.75rem", fontWeight: 700 }}>{seatLbl} {tableNumber}</span>}
             <span style={{ whiteSpace: "nowrap", flexShrink: 0, marginLeft: "auto" }}>{formatNum(data.date)}</span>
           </div>
 
@@ -632,7 +637,7 @@ export function RealisticReceiptView({ template }) {
           <div className="classic-meta-grid" style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "0.74rem", background: "#f8fafc", border: "1px solid #cbd5e1", padding: "0.5rem 0.6rem", borderRadius: "6px", margin: "0.5rem 0", color: "#0f172a" }}>
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Invoice No:", "पावती क्र.:", "बिल क्र.:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>#{formatNum(data.invoiceNo)}</b></div>
             {tableNumber && (
-              <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Table:", "टेबल:", "टेबल:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
+              <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{seatLbl}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{tableNumber}</b></div>
             )}
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Date:", "दिनांक:", "दिनांक:")}</span> <b style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{formatNum(data.date)}</b></div>
             <div style={{ display: "flex", flexWrap: "nowrap", justifyContent: "space-between", alignItems: "center", gap: "6px" }}><span style={{ color: "#475569", fontWeight: 600 }}>{lbl("Payment:", "पेमेंट:", "भुगतान:")}</span> <b style={{ ...payWrap, fontWeight: 700 }}>{payText} {!String(data.payment || "").toLowerCase().includes("credit") ? "(PAID)" : ""}</b></div>
@@ -705,7 +710,7 @@ export function RealisticReceiptView({ template }) {
         <p style={{ textAlign: "center", fontSize: "0.8rem", fontWeight: 600, color: "#1e293b" }}>{tDb(data.address)}</p>
         {tableNumber && (
           <p style={{ textAlign: "center", fontSize: "0.82rem", fontWeight: 700, color: "#0f172a", margin: "0.15rem 0" }}>
-            {lbl("TABLE:", "टेबल:", "टेबल:")} {tableNumber}
+            {seatLblCaps} {tableNumber}
           </p>
         )}
         <div style={{ borderTop: "1.5px solid #0f172a", margin: "0.4rem 0" }} />

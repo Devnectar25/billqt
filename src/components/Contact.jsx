@@ -186,9 +186,9 @@ export function Contact({ setView, setShowAuth, user }) {
       badge: t("contact.headquarters", "Headquarters"),
       badgeClass: "badge-office",
       title: t("contact.officeTitle", "Our Office Location"),
-      description: t("contact.officeDesc", "BillQT Technologies, Indiranagar, Bengaluru, Karnataka, India."),
+      description: t("contact.officeDesc", "DevNectar Consultancy, Hinjawadi, Pune, Maharashtra, India."),
       actionText: t("contact.mapsAction", "Open in Maps"),
-      actionLink: "https://maps.google.com/?q=Indiranagar+Bengaluru",
+      actionLink: "https://maps.app.goo.gl/gL4PTaGSH4WxWM6i8",
       btnClass: "channel-btn-office",
       chevronColor: "#0284c7"
     }

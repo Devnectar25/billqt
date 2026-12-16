@@ -30,7 +30,12 @@ import {
   QrCode,
   CreditCard,
   NotebookPen,
-  Split
+  Split,
+  ArrowLeft,
+  LayoutTemplate,
+  History,
+  Package,
+  Crown
 } from "lucide-react"
 import { PAYMENT_MODES, parsePaymentModes, shopDefaultPaymentMode, shopSplitPayment } from "../lib/paymentModes"
 import { isValidUpiId, normalizeUpiId, upiIdProblem } from "../lib/upi"
@@ -55,6 +60,7 @@ import { PrinterPanel } from "./common/PrinterPanel"
 import { setLeaveGuard } from "../lib/leaveGuard"
 import Swal from "sweetalert2"
 import "../styles/ShopProfile.css"
+import { PRICING_ENABLED } from "../lib/features"
 import { PlanStatusCard } from "./plans/PlanStatusCard"
 
 function compressImage(file, maxWidth = 512, maxHeight = 512, quality = 0.88) {
@@ -113,6 +119,34 @@ function previewInvoiceNumber(prefix = "SLP", sequence = 1001, format = "PREFIX-
 
 // Set by "Use Template" on the Templates page (see Templates.jsx)
 export const PROFILE_TEMPLATE_KEY = "slipzo-profile-template"
+
+/* A small drawn shop front for the profile banner (decoration only, BillQT blues) */
+function ShopFrontArt() {
+  return (
+    <svg className="sp-shopfront-art" viewBox="0 0 220 140" aria-hidden="true" focusable="false">
+      <ellipse cx="110" cy="128" rx="96" ry="8" fill="#0284c7" opacity="0.12" />
+      <rect x="38" y="52" width="144" height="74" rx="6" fill="#ffffff" stroke="#bae6fd" strokeWidth="2" />
+      <rect x="30" y="30" width="160" height="14" rx="5" fill="#0c4a6e" />
+      <path d="M30 44h160l-8 20H38z" fill="#ffffff" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+        <path key={i} d={`M${30 + i * 20} 44h10l-1 20h-${i === 0 ? 1 : 9}z`} fill="#0284c7" opacity={i % 2 ? 0.55 : 1} />
+      ))}
+      <rect x="50" y="76" width="54" height="34" rx="4" fill="#e0f2fe" stroke="#7dd3fc" strokeWidth="2" />
+      <path d="M77 76v34M50 93h54" stroke="#7dd3fc" strokeWidth="2" />
+      <rect x="118" y="76" width="44" height="50" rx="4" fill="#0ea5e9" />
+      <rect x="124" y="82" width="32" height="20" rx="3" fill="#bae6fd" opacity="0.8" />
+      <circle cx="152" cy="108" r="2.5" fill="#ffffff" />
+      <rect x="86" y="18" width="48" height="14" rx="4" fill="#ffffff" stroke="#0c4a6e" strokeWidth="2" />
+      <path d="M96 25h28" stroke="#0284c7" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="22" cy="104" r="14" fill="#38bdf8" opacity="0.35" />
+      <circle cx="22" cy="96" r="10" fill="#0ea5e9" opacity="0.45" />
+      <rect x="20.5" y="104" width="3" height="22" rx="1.5" fill="#0c4a6e" opacity="0.6" />
+      <circle cx="200" cy="100" r="12" fill="#38bdf8" opacity="0.35" />
+      <circle cx="200" cy="93" r="9" fill="#0ea5e9" opacity="0.45" />
+      <rect x="198.5" y="100" width="3" height="26" rx="1.5" fill="#0c4a6e" opacity="0.6" />
+    </svg>
+  )
+}
 
 export function Shop({ user, setView } = {}) {
   const { t, i18n } = useTranslation()
@@ -762,9 +796,16 @@ export function Shop({ user, setView } = {}) {
     <div className="page shop-page fade-in">
       {/* Top Page Header with Top-Right Save Settings */}
       <div className="sp-header">
-        <div className="sp-header-left">
-          <h1 className="sp-title">{t("profile.heading", "Shop Profile")}</h1>
-          <p className="sp-subtitle">{t("profile.headingSub", "Manage your shop details, receipt settings and preferences")}</p>
+        <div className="sp-header-left sp-header-with-back">
+          {setView && (
+            <button type="button" className="sp-back-btn" onClick={() => setView("dashboard")} aria-label={t("common.back", "Back")} title={t("common.back", "Back")}>
+              <ArrowLeft size={18} />
+            </button>
+          )}
+          <div>
+            <h1 className="sp-title">{t("profile.heading", "Shop Profile")}</h1>
+            <p className="sp-subtitle">{t("profile.headingSub", "Manage your shop details, receipt settings and preferences")}</p>
+          </div>
         </div>
 
         <div className="sp-header-right">
@@ -919,7 +960,10 @@ export function Shop({ user, setView } = {}) {
                   <Check size={12} strokeWidth={3} /> {t("profile.verifiedStore", "Verified Store")}
                 </span>
               </div>
-              <p className="sp-store-subtext">{t("profile.storeSubtext", "These details will appear on your thermal receipt and invoice.")}</p>
+              <p className="sp-store-meta">
+                <span>{currentCategoryObj?.label}</span>
+                {shop.gstin && <><span className="sp-store-meta-sep" aria-hidden="true" /><span>GSTIN: {shop.gstin}</span></>}
+              </p>
               <div className="sp-store-pills-row">
                 {shop.phone && (
                   <span className="sp-info-pill">
@@ -934,6 +978,8 @@ export function Shop({ user, setView } = {}) {
               </div>
             </div>
           </div>
+
+          <ShopFrontArt />
 
           <div className="sp-store-right">
             <div className="sp-logo-buttons-group">
@@ -1066,7 +1112,7 @@ export function Shop({ user, setView } = {}) {
         {/* LEFT COLUMN: Business Info, Receipt Settings, Invoice Sequencing */}
         <div className="sp-left-col">
           {/* Card 1: Business Information */}
-          <div className="sp-card">
+          <div className="sp-card" id="business-info-section">
             <div className="sp-card-header">
               <div className="sp-icon-box blue">
                 <Store size={18} />
@@ -1290,7 +1336,7 @@ export function Shop({ user, setView } = {}) {
           {/* Card 2: GST & Tax Settings */}
           <div className="sp-card" id="gst-settings-section">
             <div className="sp-card-header">
-              <div className="sp-icon-box emerald" style={{ background: "#ecfdf5", color: "#059669" }}>
+              <div className="sp-icon-box blue">
                 <Percent size={18} />
               </div>
               <div className="sp-card-titles">
@@ -1306,8 +1352,8 @@ export function Shop({ user, setView } = {}) {
               justifyContent: "space-between",
               padding: "0.9rem 1rem",
               borderRadius: "10px",
-              background: shop.gst_enabled ? "#f0fdf4" : "#f8fafc",
-              border: `1.5px solid ${shop.gst_enabled ? "#86efac" : "#e2e8f0"}`,
+              background: shop.gst_enabled ? "#f0f9ff" : "#f8fafc",
+              border: `1.5px solid ${shop.gst_enabled ? "#7dd3fc" : "#e2e8f0"}`,
               marginBottom: shop.gst_enabled ? "1rem" : "0",
               transition: "all 0.2s ease"
             }}>
@@ -1334,7 +1380,7 @@ export function Shop({ user, setView } = {}) {
                   position: "absolute",
                   cursor: "pointer",
                   inset: 0,
-                  backgroundColor: shop.gst_enabled ? "#10b981" : "#cbd5e1",
+                  backgroundColor: shop.gst_enabled ? "#0284c7" : "#cbd5e1",
                   borderRadius: "24px",
                   transition: "0.25s"
                 }}>
@@ -1444,7 +1490,7 @@ export function Shop({ user, setView } = {}) {
           </div>
 
           {/* Card 3: Invoice Sequencing */}
-          <div className="sp-card sp-sequencing-card">
+          <div className="sp-card sp-sequencing-card" id="invoice-sequencing-section">
             <div className="sp-card-header">
               <div className="sp-icon-box purple">
                 <Hash size={18} />
@@ -1694,45 +1740,64 @@ export function Shop({ user, setView } = {}) {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Live Receipt Preview & Receipt Settings, Staff & Sub-Users */}
+        {/* RIGHT COLUMN: shop summary, staff, quick actions, app settings (language & printer), receipt template and preview */}
         <div className="sp-right-col">
-          {/* Card 1: Live Receipt Preview with Receipt Settings */}
-          <div className="sp-preview-card">
-            <div className="sp-card-header" style={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.95rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                <div className="sp-icon-box blue">
-                  <Receipt size={18} />
-                </div>
-                <div className="sp-card-titles">
-                  <h3 className="sp-card-title">{t("profile.receiptDefaults", "Receipt Settings")}</h3>
-                  <p className="sp-card-subtitle">{t("profile.receiptDefaultsSub", "Customize how your bills look")}</p>
-                </div>
-              </div>
-
-              <div className="sp-live-badge" style={{ background: "#f0f9ff", border: "1px solid #bae6fd", padding: "0.25rem 0.65rem", borderRadius: "999px" }}>
-                <span className="sp-pulse-dot" /> {t("profile.livePreview", "Live Preview")}
+          {/* Shop summary: the settings at a glance */}
+          <div className="sp-card sp-summary-card">
+            <div className="sp-card-header">
+              <div className="sp-icon-box blue"><SlidersHorizontal size={18} /></div>
+              <div className="sp-card-titles">
+                <h3 className="sp-card-title">{t("profile.summaryTitle", "Shop Summary")}</h3>
               </div>
             </div>
-
-            <div id="receipt-template-field" className="sp-field-group full-width" style={{ marginBottom: "1rem" }}>
-              <label className="sp-label">{t("profile.receiptTemplate", "Receipt Template")}</label>
-              <SelectMenu
-                icon={Receipt}
-                ariaLabel={t("profile.receiptTemplate", "Receipt Template")}
-                value={shop.default_template_id}
-                onChange={(v) => handleChange("default_template_id", String(v))}
-                options={templates.map((tItem) => ({
-                  value: tItem.id,
-                  label: `${tDb(tItem.name)} (${tItem.width || "58mm"})`
-                }))}
-              />
-              <span className="sp-helper-text">{t("profile.templateHelper", "Layout loaded by default when creating bills")}</span>
-            </div>
-
-            <div className="sp-receipt-wrapper">
-              <RealisticReceiptView template={selectedTemplate} />
+            <div className="sp-summary-grid">
+              <div className="sp-summary-tile">
+                <Hash size={18} />
+                <strong>{shop.invoice_sequence ? `#${shop.invoice_sequence}` : "—"}</strong>
+                <span>{t("profile.summaryNextBill", "Next bill")}</span>
+              </div>
+              <div className="sp-summary-tile">
+                <Percent size={18} />
+                <strong>{shop.gst_enabled ? t("profile.summaryOn", "On") : t("profile.summaryOff", "Off")}</strong>
+                <span>{t("profile.summaryGst", "GST")}</span>
+              </div>
+              <div className="sp-summary-tile">
+                <Wallet size={18} />
+                <strong>{payModes.length}</strong>
+                <span>{t("profile.summaryPayModes", "Payment modes")}</span>
+              </div>
+              <div className="sp-summary-tile">
+                <Receipt size={18} />
+                <strong>{selectedTemplate?.width || "58mm"}</strong>
+                <span>{t("profile.summaryReceipt", "Receipt")}</span>
+              </div>
             </div>
           </div>
+
+          {/* Staff & Sub-Users (Printer Access Sharing) */}
+          <div id="staff-section" className="sp-staff-slot">
+            <StaffAccessCard user={user} />
+          </div>
+
+          {/* Quick actions: the pages that go with the profile */}
+          {setView && (
+            <div className="sp-card sp-quick-card">
+              <div className="sp-card-header">
+                <div className="sp-icon-box blue"><ArrowRight size={18} /></div>
+                <div className="sp-card-titles">
+                  <h3 className="sp-card-title">{t("profile.quickActions", "Quick Actions")}</h3>
+                </div>
+              </div>
+              <div className="sp-quick-grid">
+                <button type="button" className="sp-quick-btn" onClick={() => setView("templates")}><LayoutTemplate size={20} /><span>{t("profile.qaTemplates", "Receipt templates")}</span></button>
+                <button type="button" className="sp-quick-btn" onClick={() => setView("menu")}><Package size={20} /><span>{t("profile.qaItems", "Items")}</span></button>
+                <button type="button" className="sp-quick-btn" onClick={() => setView("history")}><History size={20} /><span>{t("profile.qaHistory", "Bill history")}</span></button>
+                {PRICING_ENABLED && !user?.staff_of && (
+                  <button type="button" className="sp-quick-btn" onClick={() => setView("pricing")}><Crown size={20} /><span>{t("profile.qaPlan", "Plan & pricing")}</span></button>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* App Settings: language and this device's printer */}
           <div className="sp-card" id="app-settings-section">
@@ -1770,8 +1835,44 @@ export function Shop({ user, setView } = {}) {
             </div>
           </div>
 
-          {/* Card 2: Staff & Sub-Users (Printer Access Sharing) */}
-          <StaffAccessCard user={user} />
+          {/* Card 1: Live Receipt Preview with Receipt Settings */}
+          <div className="sp-preview-card" id="receipt-settings-section">
+            <div className="sp-card-header" style={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.95rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                <div className="sp-icon-box blue">
+                  <Receipt size={18} />
+                </div>
+                <div className="sp-card-titles">
+                  <h3 className="sp-card-title">{t("profile.receiptDefaults", "Receipt Settings")}</h3>
+                  <p className="sp-card-subtitle">{t("profile.receiptDefaultsSub", "Customize how your bills look")}</p>
+                </div>
+              </div>
+
+              <div className="sp-live-badge" style={{ background: "#f0f9ff", border: "1px solid #bae6fd", padding: "0.25rem 0.65rem", borderRadius: "999px" }}>
+                <span className="sp-pulse-dot" /> {t("profile.livePreview", "Live Preview")}
+              </div>
+            </div>
+
+            <div id="receipt-template-field" className="sp-field-group full-width" style={{ marginBottom: "1rem" }}>
+              <label className="sp-label">{t("profile.receiptTemplate", "Receipt Template")}</label>
+              <SelectMenu
+                icon={Receipt}
+                ariaLabel={t("profile.receiptTemplate", "Receipt Template")}
+                value={shop.default_template_id}
+                onChange={(v) => handleChange("default_template_id", String(v))}
+                options={templates.map((tItem) => ({
+                  value: tItem.id,
+                  label: `${tDb(tItem.name)} (${tItem.width || "58mm"})`
+                }))}
+              />
+              <span className="sp-helper-text">{t("profile.templateHelper", "Layout loaded by default when creating bills")}</span>
+            </div>
+
+            <div className="sp-receipt-wrapper">
+              <RealisticReceiptView template={selectedTemplate} />
+            </div>
+          </div>
+
         </div>
 
         {/* Mobile-Only Bottom Save Settings Button */}

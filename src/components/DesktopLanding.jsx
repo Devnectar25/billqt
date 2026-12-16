@@ -10,6 +10,7 @@ import { PolicyLinks, PoweredBy } from "./PolicyLinks"
 import { RealisticReceiptView } from "./RealisticReceiptView"
 import { FEATURE_PAGES } from "../lib/featurePages"
 import { FeatureArt } from "./landing/FeatureArt"
+import { BusinessTypes } from "./landing/BusinessTypes"
 import "../styles/DesktopLanding.css"
 import "../styles/FeaturePages.css"
 import "../styles/LandingPage.css"
@@ -637,6 +638,7 @@ export function DesktopLanding({ onLogin, onSignUp, onNavigate }) {
                 </article>
               ))}
             </div>
+            <BusinessTypes />
             <p className="lp-templates-note" data-reveal>
               <span><LayoutTemplate size={16} /></span>
               {t("landing.templatesNote", "Six receipt templates to choose from: Classic, Minimal, Shop Pro, Eco, Modern and Business Elite.")}

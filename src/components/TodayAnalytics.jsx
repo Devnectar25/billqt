@@ -7,6 +7,7 @@ import "../styles/TodayAnalytics.css"
 import { localMidnight, fetchTodayAnalytics, takePrefetchedAnalytics, readSavedAnalytics } from "../lib/todayAnalytics"
 import { shopUsesGst } from "../lib/gst"
 import { useDbTranslation } from "../lib/translator"
+import { defaultImageFor, fitProductPhoto } from "../lib/defaultImages"
 
 
 const hourLabel = (h) => {
@@ -435,26 +436,62 @@ export function TodayAnalytics({ user, variant = "compact", isRestaurant = false
 
   // how today's sales built up, hour by hour, for the line inside the sales card (up to the current hour)
   const nowH = new Date().getHours()
+  // A smooth curve: it starts one hour before the first sale (no long flat line before it), stays clear of the card's
+  // bottom edge, and never dips or overshoots (the total only grows), so the shape stays true.
   const spark = (() => {
     const upto = hours.filter((h) => h.h <= nowH)
-    if (sales <= 0 || upto.length < 2) return null
+    const first = upto.findIndex((h) => h.total > 0)
+    if (sales <= 0 || first < 0) return null
+    const span = upto.slice(Math.max(0, first - 1))
+    if (span.length < 2) span.unshift({ h: span[0].h - 1, total: 0 })
     let cum = 0
-    const pts = upto.map((h, i) => {
+    const pts = span.map((h, i) => {
       cum += h.total
-      return [(i / (upto.length - 1)) * 100, 38 - (cum / sales) * 34]
+      return [(i / (span.length - 1)) * 94, 33 - (cum / sales) * 25]
     })
-    const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`).join(" ")
-    return { line, area: `${line} L100,40 L0,40 Z` }
+    // monotone cubic (Fritsch-Carlson) through the points
+    const n = pts.length
+    const d = pts.slice(1).map(([x, y], i) => (y - pts[i][1]) / (x - pts[i][0]))
+    const m = pts.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : (d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2)))
+    for (let i = 0; i < n - 1; i += 1) {
+      if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue }
+      const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b
+      if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i] }
+    }
+    const f = (v) => v.toFixed(2)
+    let line = `M${f(pts[0][0])},${f(pts[0][1])}`
+    for (let i = 0; i < n - 1; i += 1) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], dx = (x1 - x0) / 3
+      line += ` C${f(x0 + dx)},${f(y0 + m[i] * dx)} ${f(x1 - dx)},${f(y1 - m[i + 1] * dx)} ${f(x1)},${f(y1)}`
+    }
+    const [lx, ly] = pts[n - 1]
+    return {
+      line,
+      area: `${line} L100,${f(ly)} L100,40 L0,40 Z`,
+      dot: { left: `${lx}%`, bottom: `${((40 - ly) / 40) * 100}%` }
+    }
+  })()
+  // "₹1456.45" -> the rupee sign and the paise drawn lighter than the main number
+  const salesParts = (() => {
+    const text = String(money(sales))
+    const cur = text.startsWith("₹") ? "₹" : ""
+    const rest = text.slice(cur.length)
+    const dot = rest.lastIndexOf(".")
+    return { cur, main: dot >= 0 ? rest.slice(0, dot) : rest, dec: dot >= 0 ? rest.slice(dot) : "" }
   })()
 
   const topTotal = topItems.reduce((s, it) => s + Number(it.amount || 0), 0)
+  // the item's picture from the shop's menu (bills keep only the name)
+  const imageByName = new Map((Array.isArray(menuItems) ? menuItems : [])
+    .filter((it) => it?.name && it?.image_url)
+    .map((it) => [String(it.name).trim().toLowerCase(), it.image_url]))
 
   return (
     <section className="ta-full" aria-label={t("todayStats.title", "Today's analytics")}>
       <div className="ta-head">
         <div className="ta-head-text">
           <h2 className="ta-title">{t("todayStats.title", "Today's analytics")}</h2>
-          <span className="ta-date">{dateText}</span>
+          <span className="ta-date" title={t("todayStats.resets", "Starts again at midnight")}>{dateText}</span>
           <span className="ta-reset"><Clock size={12} /> {t("todayStats.resets", "Starts again at midnight")}</span>
         </div>
         {refreshButton}
@@ -508,13 +545,24 @@ export function TodayAnalytics({ user, variant = "compact", isRestaurant = false
             <span className="ta-kpi-icon"><IndianRupee size={18} /></span>
             <span className="ta-kpi-label">{t("todayStats.sales", "Today's sales")}</span>
           </div>
-          <strong className="ta-kpi-value">{money(sales)}</strong>
+          <strong className="ta-kpi-value" aria-label={money(sales)}>
+            {salesParts.cur && <span className="ta-cur">{salesParts.cur}</span>}{salesParts.main}{salesParts.dec && <span className="ta-dec">{salesParts.dec}</span>}
+          </strong>
           {changeLine && <span className="ta-kpi-sub">{changeLine}</span>}
           {spark && (
-            <svg className="ta-spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-              <path d={spark.area} className="ta-spark-area" />
-              <path d={spark.line} className="ta-spark-line" vectorEffect="non-scaling-stroke" />
-            </svg>
+            <div className="ta-spark" aria-hidden="true">
+              <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="ta-spark-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path d={spark.area} className="ta-spark-area" />
+                <path d={spark.line} className="ta-spark-line" vectorEffect="non-scaling-stroke" />
+              </svg>
+              <span className="ta-spark-dot" style={spark.dot} />
+            </div>
           )}
         </div>
         <div className="ta-kpi tint-indigo">
@@ -524,6 +572,7 @@ export function TodayAnalytics({ user, variant = "compact", isRestaurant = false
           </div>
           <strong className="ta-kpi-value">{formatNum(billCount)}</strong>
           <span className="ta-kpi-sub">{printedSavedText}</span>
+          <svg className="ta-kpi-deco" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0,30 C20,30 30,14 52,18 C74,22 86,34 102,24 C110,19 115,12 120,10 L120,40 L0,40 Z" /></svg>
         </div>
         <div className="ta-kpi tint-teal">
           <div className="ta-kpi-top">
@@ -532,6 +581,7 @@ export function TodayAnalytics({ user, variant = "compact", isRestaurant = false
           </div>
           <strong className="ta-kpi-value">{money(data?.avg_bill || 0)}</strong>
           <span className="ta-kpi-sub">{avgSubText}</span>
+          <svg className="ta-kpi-deco" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0,34 C18,34 26,24 44,26 C62,28 70,36 88,26 C100,19 110,8 120,6 L120,40 L0,40 Z" /></svg>
         </div>
         <div className="ta-kpi tint-amber">
           <div className="ta-kpi-top">
@@ -540,6 +590,7 @@ export function TodayAnalytics({ user, variant = "compact", isRestaurant = false
           </div>
           <strong className="ta-kpi-value">{formatNum(Number(data?.items_sold || 0))}</strong>
           <span className="ta-kpi-sub">{itemsSubText}</span>
+          <span className="ta-kpi-bars" aria-hidden="true">{[22, 30, 40, 52, 66, 82].map((h) => <i key={h} style={{ height: `${h}%` }} />)}</span>
         </div>
       </div>
       )}
@@ -649,6 +700,12 @@ export function TodayAnalytics({ user, variant = "compact", isRestaurant = false
                 return (
                   <li key={`${it.name}-${i}`} className={`ta-rank-row ${i === 0 ? "first" : ""}`}>
                     <span className="ta-rank-no">{formatNum(i + 1)}</span>
+                    {(() => {
+                      const src = imageByName.get(String(it.name || "").trim().toLowerCase())
+                      return src
+                        ? <img className="ta-rank-img" src={src} alt="" loading="lazy" onLoad={fitProductPhoto} onError={(e) => { e.currentTarget.style.visibility = "hidden" }} />
+                        : <img className="ta-rank-img" src={defaultImageFor({ name: it.name, businessType: isRestaurant ? "hotel" : getCachedData("/shop")?.business_type })} alt="" />
+                    })()}
                     <div className="ta-rank-main">
                       <div className="ta-rank-line">
                         <span className="ta-rank-name" title={tDb(it.name)}>{tDb(it.name)}</span>

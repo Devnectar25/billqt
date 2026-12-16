@@ -36,6 +36,7 @@ import { unitLabel, formatStockQty, isLooseItem } from "../lib/units"
 import { flyThumb } from "../lib/flyThumb"
 import { useDbTranslation } from "../lib/translator"
 import { matchesItemFuzzy, cleanVoiceQuery } from "../lib/fuzzySearch"
+import { defaultImageFor } from "../lib/defaultImages"
 
 // Default sample master Kirana products
 const FALLBACK_CATALOG = [
@@ -1090,12 +1091,17 @@ export function AddYourItemsModal({ isOpen, onClose, user, shop, onContinue }) {
                             width: "48px",
                             height: "48px",
                             borderRadius: "8px",
-                            background: "#f1f5f9",
-                            color: "#94a3b8",
+                            background: "#f0f8ff",
+                            overflow: "hidden",
                             flexShrink: 0
                           }}
                         >
-                          {isClothShop ? <Shirt size={20} /> : isFoodShop ? <Utensils size={20} /> : <ShoppingBag size={20} />}
+                          {/* no photo: a drawing that fits the item (perfume bottle, shoe, book, juice, dish...) */}
+                          <img
+                            src={defaultImageFor({ name: product.name, category: product.category, businessType: isClothShop ? "cloth" : (isFoodShop ? "food" : currentBType) })}
+                            alt=""
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
                         </div>
                         <div className="product-info-box">
                           <div className="product-name-line">
