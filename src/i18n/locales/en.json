@@ -251,7 +251,19 @@
     "showGstOnBillInactive": "Bills charge total price directly without mentioning GST breakdown.",
     "gstin": "Shop GSTIN Number",
     "gstinPlaceholder": "e.g. 27AAAAA0000A1Z5",
-    "gstinHelper": "Optional 15-character GST identification number for receipt headers."
+    "gstinHelper": "Optional 15-character GST identification number for receipt headers.",
+    "summaryTitle": "Shop Summary",
+    "summaryNextBill": "Next bill",
+    "summaryOn": "On",
+    "summaryOff": "Off",
+    "summaryGst": "GST",
+    "summaryPayModes": "Payment modes",
+    "summaryReceipt": "Receipt",
+    "quickActions": "Quick Actions",
+    "qaTemplates": "Receipt templates",
+    "qaItems": "Items",
+    "qaHistory": "Bill history",
+    "qaPlan": "Plan & pricing"
   },
   "gst": {
     "rateLabel": "GST on this product",
@@ -588,7 +600,7 @@
     "phoneAction": "+91 73871 86843",
     "headquarters": "Headquarters",
     "officeTitle": "Our Office Location",
-    "officeDesc": "BillQT Technologies, Indiranagar, Bengaluru, Karnataka, India.",
+    "officeDesc": "DevNectar Consultancy, Hinjawadi, Pune, Maharashtra, India.",
     "mapsAction": "Open in Maps",
     "sendAMessage": "SEND A MESSAGE",
     "whyContactUs": "WHY CONTACT US",
@@ -900,7 +912,10 @@
     "err_loadFailed": "Failed to load bill history",
     "deletedOk": "Bill #{{n}} deleted successfully",
     "oneItem": "1 item",
-    "manyItems": "{{count}} items"
+    "manyItems": "{{count}} items",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "filterByPayment": "Filter by payment"
   },
   "validation": {
     "nameRequired": "Shop name is required.",
@@ -1078,7 +1093,15 @@
     "orderSavedSuccess": "Bill saved for {{tableName}}!",
     "savedNotPrinted": "The bill is saved but was not printed. Add print credits and press Print again.",
     "previewEmpty": "Add items to see the bill preview.",
-    "savedPrintCancelled": "Print cancelled. The bill is saved and the table stays open."
+    "savedPrintCancelled": "Print cancelled. The bill is saved and the table stays open.",
+    "roomEyebrow": "HOTEL ROOMS",
+    "roomHeroPrefix": "Every room, ",
+    "roomHeroAccent": "one bill.",
+    "roomHeroSubtitle": "Open a room to add the room charge, food delivered to the room and services like laundry or pickup. Print one bill at check-out.",
+    "roomVacant": "Vacant",
+    "roomOccupied": "Occupied",
+    "roomFood": "Food",
+    "roomServices": "Services"
   },
   "landing": {
     "features": "Features",
@@ -1301,7 +1324,15 @@
     "sfTablePrint": "Print the bill from any table",
     "sfMenuTea": "Ready-made chai, snacks and tiffin menu",
     "sfPocket": "Pocket 58mm Bluetooth printing",
-    "sfWhatsapp": "Share the bill on WhatsApp"
+    "sfWhatsapp": "Share the bill on WhatsApp",
+    "typesHeading": "Ready for {{count}} kinds of business",
+    "typesSub": "Pick yours at sign-up and start with a ready-made menu of real products and photos.",
+    "typesToken": "Token billing",
+    "typesTokenSub": "Quick counter bills with a token number.",
+    "typesStock": "Stock & inventory",
+    "typesStockSub": "Barcodes, stock alerts and GST bills.",
+    "typesPos": "Tables & rooms",
+    "typesPosSub": "Running bills for tables and hotel rooms."
   },
   "auth": {
     "artEyebrow": "THE DIGITAL RECEIPT BOOK",
@@ -1416,7 +1447,9 @@
     "step3EyebrowPay": "STEP 3 OF 3 · PAYMENTS & PASSWORD",
     "step3TitlePay": "Payments and password",
     "step3SubPay": "How customers pay you, then a password. Then you pick a plan.",
-    "chooseCategory": "Choose your shop category"
+    "chooseCategory": "Choose your shop category",
+    "searchCategory": "Search your business type",
+    "noCategoryMatch": "No business type matches"
   },
   "planGate": {
     "subTime": "Pick a plan to start billing. Print as many bills as you need until it ends, then renew when you like.",

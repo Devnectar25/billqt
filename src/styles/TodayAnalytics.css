@@ -191,9 +191,6 @@
 }
 .ta-kpi-sub { font-size: 0.82rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.ta-kpi.tint-indigo .ta-kpi-icon { background: #eef2ff; color: #4f46e5; }
-.ta-kpi.tint-teal .ta-kpi-icon { background: #ecfdf5; color: #0f766e; }
-.ta-kpi.tint-amber .ta-kpi-icon { background: #fff7ed; color: #c2410c; }
 
 /* Today's sales: light blue, larger, with the day's build-up drawn underneath */
 .ta-kpi-hero {
@@ -207,9 +204,10 @@
 .ta-kpi-hero .ta-kpi-label { color: #0369a1; }
 .ta-kpi-hero .ta-kpi-value { font-size: 2.4rem; }
 .ta-kpi-hero .ta-kpi-sub { color: #334155; }
-.ta-spark { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 52px; pointer-events: none; }
-.ta-spark-area { fill: rgba(2, 132, 199, 0.12); }
-.ta-spark-line { fill: none; stroke: var(--ta-blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ta-spark { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; pointer-events: none; }
+.ta-spark svg { display: block; width: 100%; height: 100%; }
+.ta-spark-area { fill: rgba(56, 189, 248, 0.14); }
+.ta-spark-line { fill: none; stroke: rgba(14, 165, 233, 0.5); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 
 /* ---------- 2. today at a glance: one row of tiles ---------- */
 .ta-glance {
@@ -496,7 +494,7 @@
 }
 .ta-start-yday-value { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ta-ink); }
 .ta-start-yday-meta { font-size: 0.82rem; color: var(--ta-ink-2); }
-.ta-start-yday-goal { margin-top: 2px; font-size: 0.8rem; font-weight: 700; color: #15803d; }
+.ta-start-yday-goal { margin-top: 2px; font-size: 0.8rem; font-weight: 700; color: #0369a1; }
 .ta-start-list ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
 .ta-start-list li { display: flex; align-items: center; gap: 10px; font-size: 0.86rem; color: var(--ta-ink); }
 .ta-start-list li > span {
@@ -508,6 +506,123 @@
   place-items: center;
   background: #e0f2fe;
   color: var(--ta-blue);
+}
+
+/* =====================================================================
+   Home redesign: one theme colour (BillQT blue), soft glass cards, round icons
+   ===================================================================== */
+.ta-full .ta-head-text { gap: 8px; }
+.ta-full .ta-title {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25);
+}
+.ta-full .ta-date {
+  padding: 8px 16px;
+  border: 1px solid #e0f2fe;
+  background: #ffffff;
+  color: var(--ta-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: var(--ta-card-shadow);
+}
+.ta-full .ta-reset {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #e8f2fb;
+  background: rgba(255, 255, 255, 0.8);
+  color: #334155;
+  font-size: 0.78rem;
+}
+.ta-full .ta-refresh {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border-color: #e0f2fe;
+  box-shadow: var(--ta-card-shadow);
+}
+
+/* cards: white glass on the page, a soft blue shadow */
+.ta-full .ta-kpi,
+.ta-full .ta-glance-tile,
+.ta-full .ta-card {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #e6f1fb;
+  box-shadow: 0 1px 2px rgba(2, 132, 199, 0.04), 0 10px 30px rgba(2, 132, 199, 0.06);
+}
+.ta-full .ta-kpi { border-radius: 22px; }
+/* room at the foot of the smaller cards for their decoration, so it never sits under the text */
+.ta-full .ta-kpi:has(.ta-kpi-deco), .ta-full .ta-kpi:has(.ta-kpi-bars) { padding-bottom: 60px; }
+.ta-full .ta-card { border-radius: 22px; }
+.ta-full .ta-kpi > :not(.ta-kpi-deco):not(.ta-kpi-bars):not(.ta-spark) { position: relative; z-index: 1; }
+.ta-full .ta-kpi-icon { width: 44px; height: 44px; border-radius: 50%; background: #e0f2fe; color: var(--ta-blue); }
+.ta-full .ta-kpi-value { font-size: 2rem; }
+
+/* Today's sales: a white card like the others, with the day's sales as a soft blue wave at its foot */
+.ta-full .ta-kpi-hero {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #e6f1fb;
+  padding-bottom: 60px;
+}
+.ta-full .ta-kpi-hero .ta-kpi-icon { background: #e0f2fe; color: var(--ta-blue); box-shadow: none; }
+.ta-full .ta-kpi-hero .ta-kpi-label { color: var(--ta-ink-2); }
+.ta-full .ta-kpi-hero .ta-kpi-value { color: var(--ta-ink); font-size: 2.3rem; }
+.ta-full .ta-kpi-hero .ta-kpi-sub { color: #64748b; }
+.ta-full .ta-kpi-hero .ta-change { color: #0369a1; }
+
+/* soft blue shapes at the foot of the smaller cards (decoration only) */
+.ta-kpi-deco { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 48px; pointer-events: none; }
+.ta-kpi-deco path { fill: rgba(56, 189, 248, 0.14); }
+.ta-kpi-bars {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  width: 96px;
+  height: 46px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.ta-kpi-bars i { flex: 1; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, rgba(56, 189, 248, 0.34), rgba(186, 230, 253, 0.3)); }
+.ta-kpi-bars i:last-child { background: linear-gradient(180deg, rgba(14, 165, 233, 0.55), rgba(125, 211, 252, 0.4)); }
+
+/* at a glance: round icons, all in the theme blue; something to look at gets a filled icon */
+.ta-full .ta-glance-icon { width: 42px; height: 42px; border-radius: 50%; background: #e0f2fe; color: var(--ta-blue); }
+.ta-full .ta-glance-icon.tone-ok { background: #e0f2fe; color: var(--ta-blue); }
+.ta-full .ta-glance-icon.tone-warn { background: var(--ta-blue); color: #ffffff; box-shadow: 0 4px 10px rgba(2, 132, 199, 0.28); }
+.ta-full .ta-glance-sub.warn { color: #0369a1; font-weight: 700; }
+.ta-full .ta-glance-tile { border-radius: 18px; }
+
+/* top items: round rank, the item's picture */
+.ta-full .ta-rank-row { align-items: center; gap: 14px; }
+.ta-full .ta-rank-no { width: 32px; height: 32px; border-radius: 50%; }
+.ta-rank-img {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  object-fit: contain;
+  padding: 4px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e0f2fe;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.08);
+}
+.ta-rank-img-empty {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--ta-blue);
+  background: linear-gradient(135deg, #e0f2fe, #f0f9ff);
+  box-shadow: none;
 }
 
 /* ---------- Home: tablets and phones ---------- */
@@ -553,6 +668,23 @@
   .ta-start-title { font-size: 1.2rem; }
   .ta-start-sub { font-size: 0.86rem; }
   .ta-start-cta { width: 100%; justify-content: center; }
+  .ta-kpi-deco, .ta-kpi-bars { display: none; }
+  .ta-full .ta-kpi:has(.ta-kpi-deco), .ta-full .ta-kpi:has(.ta-kpi-bars) { padding-bottom: 12px; }
+  .ta-full .ta-kpi { border-radius: 16px; }
+  .ta-full .ta-kpi-icon { width: 32px; height: 32px; }
+  .ta-full .ta-kpi-value { font-size: 1.1rem; }
+  .ta-full .ta-kpi-hero { padding-bottom: 54px; }
+  .ta-full .ta-kpi-hero .ta-kpi-icon { width: 36px; height: 36px; }
+  .ta-full .ta-kpi-hero .ta-kpi-value { font-size: 2rem; }
+  .ta-full .ta-title { padding: 6px 14px; font-size: 0.84rem; }
+  .ta-full .ta-date { padding: 6px 12px; font-size: 0.78rem; }
+  .ta-full .ta-reset { width: auto; padding: 5px 11px; font-size: 0.74rem; }
+  .ta-full .ta-refresh { width: 36px; height: 36px; }
+  .ta-full .ta-glance-icon { width: 34px; height: 34px; }
+  .ta-full .ta-card { border-radius: 18px; }
+  .ta-rank-img { width: 46px; height: 46px; border-radius: 12px; padding: 3px; }
+  .ta-full .ta-rank-row { gap: 10px; }
+  .ta-full .ta-rank-no { width: 26px; height: 26px; font-size: 0.76rem; }
 }
 
 /* small phones: the icon sits above the text, so the words get the tile's full width */
@@ -560,4 +692,126 @@
   .ta-glance-tile { flex-direction: column; align-items: flex-start; gap: 8px; }
   .ta-glance-text { width: 100%; flex: none; }
   .ta-glance-go { position: absolute; top: 18px; right: 12px; }
+}
+
+/* =====================================================================================================================
+   Home on phones, calmer: one header line, a compact sales card, the three numbers as one strip with dividers, and the
+   "at a glance" tiles as one list (icon, name and detail on the left, value on the right, a hairline between rows).
+   ===================================================================================================================== */
+@media (max-width: 768px) {
+  /* header: "Today's analytics", the date and refresh on one line; "starts again at midnight" is the date's tooltip */
+  .ta-full .ta-head { align-items: center; margin-bottom: 12px; }
+  .ta-full .ta-head-text { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+  .ta-full .ta-reset { display: none; }
+  .ta-full .ta-title { white-space: nowrap; }
+  .ta-full .ta-date { white-space: nowrap; }
+
+  /* today's sales: compact */
+  .ta-full .ta-kpi-hero { padding: 14px 16px 44px; border-radius: 18px; }
+  .ta-full .ta-kpi-hero .ta-kpi-top { margin-bottom: 2px; }
+  .ta-full .ta-kpi-hero .ta-kpi-icon { width: 34px; height: 34px; }
+  .ta-full .ta-kpi-hero .ta-kpi-value { font-size: 1.85rem; }
+  .ta-spark { height: 38px; }
+
+  /* bills, average bill, items sold: one white strip split by hairlines */
+  .ta-full .ta-kpis { column-gap: 0; row-gap: 10px; }
+  .ta-full .ta-kpis > .ta-kpi:not(.ta-kpi-hero) {
+    border-radius: 0;
+    box-shadow: none;
+    border-left-width: 0;
+    padding: 12px 12px 12px 14px;
+  }
+  .ta-full .ta-kpis > .ta-kpi:nth-child(2) { border-left-width: 1px; border-radius: 16px 0 0 16px; }
+  .ta-full .ta-kpis > .ta-kpi:last-child { border-radius: 0 16px 16px 0; }
+  .ta-full .ta-kpis > .ta-kpi:not(.ta-kpi-hero) + .ta-kpi { border-left: 1px solid #e6f1fb; }
+  .ta-full .ta-kpis > .ta-kpi:not(.ta-kpi-hero):hover { transform: none; }
+  .ta-full .ta-kpis > .ta-kpi:not(.ta-kpi-hero) .ta-kpi-icon { width: 28px; height: 28px; }
+  .ta-full .ta-kpis > .ta-kpi:not(.ta-kpi-hero) .ta-kpi-icon svg { width: 15px; height: 15px; }
+  .ta-full .ta-kpis > .ta-kpi:not(.ta-kpi-hero) .ta-kpi-value { font-size: 1.05rem; }
+
+  /* at a glance: one list */
+  .ta-full .ta-glance {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-top: 12px;
+    padding: 2px 14px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #e6f1fb;
+    box-shadow: 0 1px 2px rgba(2, 132, 199, 0.04), 0 10px 30px rgba(2, 132, 199, 0.06);
+  }
+  .ta-full .ta-glance-tile,
+  .ta-full .ta-glance-tile:last-child:nth-child(odd) {
+    grid-column: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid #eef3f8;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .ta-full .ta-glance-tile:last-child { border-bottom: 0; }
+  .ta-full .ta-glance-tile.clickable:hover { transform: none; background: transparent; }
+  .ta-full .ta-glance-icon { width: 36px; height: 36px; }
+  .ta-full .ta-glance-text {
+    width: auto;
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    row-gap: 1px;
+    align-items: center;
+  }
+  .ta-full .ta-glance-label { grid-column: 1; grid-row: 1; font-size: 0.86rem; font-weight: 700; color: #0c1f41; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ta-full .ta-glance-sub { grid-column: 1; grid-row: 2; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ta-full .ta-glance-value { grid-column: 2; grid-row: 1 / span 2; font-size: 0.98rem; text-align: right; white-space: nowrap; }
+  .ta-full .ta-glance-go { position: static; flex: none; width: 15px; color: #cbd5e1; }
+  /* rows without an arrow keep its room, so every value ends on the same line */
+  .ta-full .ta-glance .ta-glance-tile:not(.clickable) { padding-right: 27px; }
+  /* a row with no detail line: the value sits level with the name */
+  .ta-full .ta-glance-text:not(:has(.ta-glance-sub)) .ta-glance-value { grid-row: 1; }
+}
+
+/* =====================================================================================================================
+   Today's sales card, refined (white, quiet): a faint blue tint toward the bottom, the rupee sign and the paise
+   lighter than the number, "vs yesterday" as a small pill, and the day's line with a fading fill and a small end dot.
+   ===================================================================================================================== */
+.ta-full .ta-kpi-hero {
+  background: linear-gradient(180deg, #ffffff 0%, #ffffff 45%, #f3f9ff 100%);
+  border-color: #dbeaf7;
+  box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05), 0 18px 36px -22px rgba(2, 132, 199, 0.35);
+}
+.ta-full .ta-kpi-hero .ta-kpi-label { font-weight: 700; letter-spacing: 0.01em; }
+.ta-full .ta-kpi-hero .ta-kpi-value { letter-spacing: -0.03em; }
+.ta-cur { font-size: 0.58em; font-weight: 700; color: #64748b; margin-right: 0.12em; vertical-align: 0.42em; letter-spacing: 0; }
+.ta-dec { font-size: 0.58em; font-weight: 700; color: #94a3b8; letter-spacing: 0; }
+.ta-full .ta-kpi-hero .ta-kpi-sub { margin-top: 2px; }
+.ta-full .ta-kpi-hero .ta-change {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f0f9ff;
+  border: 1px solid #e0f2fe;
+  font-size: 0.78rem;
+}
+.ta-full .ta-spark-area { fill: url(#ta-spark-fill); }
+.ta-full .ta-spark-line { stroke: #38bdf8; stroke-width: 2; }
+.ta-full .ta-spark-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #0284c7;
+  box-shadow: 0 0 0 3px #ffffff, 0 2px 6px rgba(2, 132, 199, 0.35);
+  transform: translate(-50%, 50%);
+}
+
+/* Top items: a product photo fills its square (fitProductPhoto in lib/defaultImages.js sets the class on load);
+   a pack shot on white keeps showing whole with its small white frame */
+.ta-rank-img.photo-cover {
+  object-fit: cover;
+  padding: 0;
+  background: #f5f8ff;
 }

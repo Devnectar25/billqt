@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react"
+import { defaultImageFor } from "../../lib/defaultImages"
 import {
   Utensils,
   Plus,
@@ -32,6 +33,15 @@ const CATALOG_TABS = [
   { id: "clothing_garments", label: "Cloth & Garments", icon: "👗" },
   { id: "hotel_food", label: "Hotel / Restaurant", icon: "🍽️" },
   { id: "custom", label: "Shop-made items", icon: "🧾" }
+]
+const CUSTOM_TAB = CATALOG_TABS[CATALOG_TABS.length - 1]
+
+// With the dynamic catalog every shop type the admin set up has a tab (GET /admin/catalog/tabs), shown in rows by how
+// the shops bill; the four above are what shows until that answers (or on an API without it).
+const TAB_GROUPS = [
+  { id: "token_based", label: "Token-based" },
+  { id: "inventory", label: "Inventory" },
+  { id: "pos", label: "Tables & rooms (POS)" }
 ]
 
 // the categories offered for a new product in each catalog (any category already used there is offered too)
@@ -74,6 +84,8 @@ export function AdminMenuManagement({ getAdminHeaders }) {
   const [catalogType, setCatalogType] = useState("small_business")
   const [adminView, setAdminView] = useState("catalog") // "catalog" | "setup" (AdminCatalogSetup)
   const [typeCounts, setTypeCounts] = useState({})
+  // the shop type tabs: [{ id, label, icon, category }] (the built-in four until the API's list arrives)
+  const [shopTabs, setShopTabs] = useState(() => CATALOG_TABS.filter((tab) => tab.id !== "custom"))
   const apiBase = catalogType === "custom" ? "/admin/menu" : `/admin/catalog/${catalogType}`
 
   // Pagination
@@ -153,11 +165,18 @@ export function AdminMenuManagement({ getAdminHeaders }) {
   const loadCounts = async () => {
     try {
       const headers = getAdminHeaders ? getAdminHeaders() : {}
-      const [counts, custom] = await Promise.all([
-        call("/admin/catalog/counts", { headers, noCache: true }),
+      const [tabsRes, custom] = await Promise.all([
+        call("/admin/catalog/tabs", { headers, noCache: true }).catch(() => null),
         call("/admin/menu?limit=1", { headers, noCache: true }).catch(() => null)
       ])
-      setTypeCounts({ ...(counts || {}), custom: Number(custom?.total || 0) })
+      let counts = {}
+      if (Array.isArray(tabsRes?.tabs) && tabsRes.tabs.length) {
+        setShopTabs(tabsRes.tabs.map(({ id, label, icon, category }) => ({ id, label, icon: icon || "🏪", category: category || "" })))
+        tabsRes.tabs.forEach((tab) => { counts[tab.id] = Number(tab.count) || 0 })
+      } else {
+        counts = (await call("/admin/catalog/counts", { headers, noCache: true }).catch(() => null)) || {}
+      }
+      setTypeCounts({ ...counts, custom: Number(custom?.total || 0) })
     } catch (_) { /* the tabs show no numbers */ }
   }
 
@@ -196,7 +215,9 @@ export function AdminMenuManagement({ getAdminHeaders }) {
   useEffect(() => { loadCounts() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Categories list
-  const presetCategories = CATEGORY_PRESETS[catalogType] || DEFAULT_CATEGORIES
+  // the old grocery list for kirana and grocery; a new shop type offers the categories its products already use
+  const presetCategories = CATEGORY_PRESETS[catalogType]
+    || (["kirana_grocery", "grocery"].includes(catalogType) ? DEFAULT_CATEGORIES : ["General"])
   const allCategories = useMemo(() => {
     const set = new Set(presetCategories)
     menuItems.forEach((m) => {
@@ -476,7 +497,7 @@ export function AdminMenuManagement({ getAdminHeaders }) {
           <p style={{ fontSize: "0.85rem", color: "#74788A", margin: "0.2rem 0 0 0" }}>
             {catalogType === "custom"
               ? `${menuItems.length} items that shop owners made themselves.`
-              : `${menuItems.length} products that ${CATALOG_TABS.find((c) => c.id === catalogType)?.label} shops can add to their menus.`}
+              : `${menuItems.length} products that ${(shopTabs.find((c) => c.id === catalogType) || CATALOG_TABS.find((c) => c.id === catalogType))?.label || catalogType} shops can add to their menus.`}
           </p>
         </div>
 
@@ -511,331 +532,368 @@ export function AdminMenuManagement({ getAdminHeaders }) {
         </div>
       </div>
 
-      {/* The four shop categories (picked when a shop's account is made), each with its own product catalog */}
-      <div className="admin-catalog-tabs" role="tablist" aria-label="Shop category">
-        {CATALOG_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={catalogType === tab.id}
-            className={`admin-catalog-tab ${catalogType === tab.id ? "active" : ""} ${tab.id === "custom" ? "custom" : ""}`}
-            onClick={() => setCatalogType(tab.id)}
-          >
-            <span className="admin-catalog-tab-icon" aria-hidden="true">{tab.icon}</span>
-            <span className="admin-catalog-tab-label">{tab.label}</span>
-            <span className="admin-catalog-tab-count">{typeCounts[tab.id] ?? "–"}</span>
-          </button>
-        ))}
-      </div>
+      {/* Shop types down the left (one catalog each, grouped by how the shops bill, then the items shop owners made
+          themselves); the chosen one's products on the right. Narrow screens: one dropdown instead. */}
+      <div className="admin-catalog-layout">
+        {(() => {
+          const known = new Set(TAB_GROUPS.map((g) => g.id))
+          const grouped = shopTabs.some((tab) => tab.category)
+          const rows = grouped
+            ? [
+                ...TAB_GROUPS.map((g) => ({ ...g, tabs: shopTabs.filter((tab) => tab.category === g.id) })),
+                { id: "other", label: "Other", tabs: [...shopTabs.filter((tab) => !known.has(tab.category)), CUSTOM_TAB] }
+              ].filter((g) => g.tabs.length)
+            : [{ id: "all", label: "Shop types", tabs: [...shopTabs, CUSTOM_TAB] }]
+          return (
+            <aside className="admin-catalog-side">
+              <label className="admin-catalog-select">
+                <span>Shop type</span>
+                <select value={catalogType} onChange={(e) => setCatalogType(e.target.value)}>
+                  {rows.map((g) => (
+                    <optgroup key={g.id} label={g.label}>
+                      {g.tabs.map((tab) => (
+                        <option key={tab.id} value={tab.id}>{tab.icon} {tab.label} ({typeCounts[tab.id] ?? "–"})</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <nav className="admin-catalog-nav" role="tablist" aria-label="Shop type">
+                {rows.map((g) => (
+                  <div key={g.id} className="admin-catalog-nav-group">
+                    <span className="admin-catalog-nav-label">{g.label}</span>
+                    {g.tabs.map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={catalogType === tab.id}
+                        className={`admin-catalog-nav-item ${catalogType === tab.id ? "active" : ""} ${tab.id === "custom" ? "custom" : ""}`}
+                        onClick={() => setCatalogType(tab.id)}
+                        title={tab.label}
+                      >
+                        <span className="admin-catalog-nav-icon" aria-hidden="true">{tab.icon}</span>
+                        <span className="admin-catalog-nav-name">{tab.label}</span>
+                        <span className="admin-catalog-nav-count">{typeCounts[tab.id] ?? "–"}</span>
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </nav>
+            </aside>
+          )
+        })()}
 
-      {/* Filter / Search Bar */}
-      <div className="admin-filter-bar" style={{ marginBottom: "1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-        <div style={{ position: "relative", flex: "1", minWidth: "220px" }}>
-          <Search size={16} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "#8F93A5" }} />
-          <input
-            type="text"
-            className="admin-search-input"
-            placeholder="Search master catalog by item name or category..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ paddingLeft: "32px", width: "100%", boxSizing: "border-box" }}
-          />
+        <div className="admin-catalog-main">
+        {/* Filter / Search Bar */}
+        <div className="admin-filter-bar" style={{ marginBottom: "1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+          <div style={{ position: "relative", flex: "1", minWidth: "220px" }}>
+            <Search size={16} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "#8F93A5" }} />
+            <input
+              type="text"
+              className="admin-search-input"
+              placeholder="Search master catalog by item name or category..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ paddingLeft: "32px", width: "100%", boxSizing: "border-box" }}
+            />
+          </div>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="admin-select-input"
+            style={{ minWidth: "160px" }}
+          >
+            {allCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat === "all" ? "All Categories" : cat}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="admin-select-input"
+            style={{ minWidth: "140px" }}
+          >
+            <option value="all">All Status</option>
+            <option value="active">Active Only</option>
+            <option value="inactive">Inactive Only</option>
+          </select>
         </div>
 
-        <select
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="admin-select-input"
-          style={{ minWidth: "160px" }}
-        >
-          {allCategories.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat === "all" ? "All Categories" : cat}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="admin-select-input"
-          style={{ minWidth: "140px" }}
-        >
-          <option value="all">All Status</option>
-          <option value="active">Active Only</option>
-          <option value="inactive">Inactive Only</option>
-        </select>
-      </div>
-
-      {/* Table Data */}
-      <div className="admin-table-wrapper" style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #bae6fd", overflow: "hidden" }}>
-        <div style={{ overflowX: "auto" }}>
-          <table className="admin-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-            <thead>
-              <tr style={{ background: "#f0f9ff", borderBottom: "1px solid #bae6fd" }}>
-                <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B" }}>
-                  Item
-                </th>
-                <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B" }}>
-                  Category
-                </th>
-                <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B" }}>
-                  Base Catalog Price
-                </th>
-                <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B", textAlign: "center" }}>
-                  Status
-                </th>
-                <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B", textAlign: "center", width: "120px" }}>
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} style={{ textAlign: "center", padding: "3rem 1rem", color: "#74788A" }}>
-                    Loading master menu items...
-                  </td>
+        {/* Table Data */}
+        <div className="admin-table-wrapper" style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #bae6fd", overflow: "hidden" }}>
+          <div style={{ overflowX: "auto" }}>
+            <table className="admin-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+              <thead>
+                <tr style={{ background: "#f0f9ff", borderBottom: "1px solid #bae6fd" }}>
+                  <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B" }}>
+                    Item
+                  </th>
+                  <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B" }}>
+                    Category
+                  </th>
+                  <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B" }}>
+                    Base Catalog Price
+                  </th>
+                  <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B", textAlign: "center" }}>
+                    Status
+                  </th>
+                  <th style={{ padding: "0.75rem 1rem", fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", color: "#575B6B", textAlign: "center", width: "120px" }}>
+                    Actions
+                  </th>
                 </tr>
-              ) : paginatedItems.length === 0 ? (
-                <tr>
-                  <td colSpan={5} style={{ textAlign: "center", padding: "3rem 1rem", color: "#74788A" }}>
-                    No menu items found matching filters.
-                  </td>
-                </tr>
-              ) : (
-                paginatedItems.map((item) => {
-                  const isActive = item.is_available !== undefined ? Boolean(item.is_available) : true
-                  return (
-                    <tr key={item.id} style={{ borderBottom: "1px solid #f0f9ff" }}>
-                      {/* Image & Name */}
-                      <td style={{ padding: "0.75rem 1rem" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                          {item.image_url ? (
-                            <img
-                              src={item.image_url}
-                              alt={item.name}
-                              style={{
-                                width: "42px",
-                                height: "42px",
-                                borderRadius: "8px",
-                                objectFit: "cover",
-                                border: "1px solid #bae6fd",
-                                flexShrink: 0
-                              }}
-                              onError={(e) => {
-                                e.target.style.display = "none"
-                              }}
-                            />
-                          ) : (
-                            <div
-                              style={{
-                                width: "42px",
-                                height: "42px",
-                                borderRadius: "8px",
-                                background: "#f0f9ff",
-                                color: "#0284c7",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                flexShrink: 0
-                              }}
-                            >
-                              <Utensils size={18} />
-                            </div>
-                          )}
-                          <div>
-                            <div style={{ fontWeight: "700", color: "#0C1F41", fontSize: "0.9rem" }}>
-                              {item.name}
-                            </div>
-                            {item.description && (
-                              <div style={{ fontSize: "0.75rem", color: "#74788A", maxWidth: "260px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                {item.description}
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: "center", padding: "3rem 1rem", color: "#74788A" }}>
+                      Loading master menu items...
+                    </td>
+                  </tr>
+                ) : paginatedItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: "center", padding: "3rem 1rem", color: "#74788A" }}>
+                      No menu items found matching filters.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedItems.map((item) => {
+                    const isActive = item.is_available !== undefined ? Boolean(item.is_available) : true
+                    return (
+                      <tr key={item.id} style={{ borderBottom: "1px solid #f0f9ff" }}>
+                        {/* Image & Name */}
+                        <td style={{ padding: "0.75rem 1rem" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                            {(item.image_url || item.name) ? (
+                              <img
+                                src={item.image_url || defaultImageFor({ name: item.name, category: item.category, businessType: catalogType })}
+                                alt={item.name}
+                                style={{
+                                  width: "42px",
+                                  height: "42px",
+                                  borderRadius: "8px",
+                                  objectFit: "cover",
+                                  border: "1px solid #bae6fd",
+                                  flexShrink: 0
+                                }}
+                                onError={(e) => {
+                                  e.target.style.display = "none"
+                                }}
+                              />
+                            ) : (
+                              <div
+                                style={{
+                                  width: "42px",
+                                  height: "42px",
+                                  borderRadius: "8px",
+                                  background: "#f0f9ff",
+                                  color: "#0284c7",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  flexShrink: 0
+                                }}
+                              >
+                                <Utensils size={18} />
                               </div>
                             )}
+                            <div>
+                              <div style={{ fontWeight: "700", color: "#0C1F41", fontSize: "0.9rem" }}>
+                                {item.name}
+                              </div>
+                              {item.description && (
+                                <div style={{ fontSize: "0.75rem", color: "#74788A", maxWidth: "260px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  {item.description}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      {/* Category */}
-                      <td style={{ padding: "0.75rem 1rem" }}>
-                        <span
-                          style={{
-                            background: "#f0f9ff",
-                            color: "#0284c7",
-                            padding: "0.2rem 0.6rem",
-                            borderRadius: "4px",
-                            fontSize: "0.75rem",
-                            fontWeight: "600"
-                          }}
-                        >
-                          {item.category || "General"}
-                        </span>
-                      </td>
-
-                      {/* Base Price */}
-                      <td style={{ padding: "0.75rem 1rem", fontWeight: "700", color: "#0C1F41" }}>
-                        {money(item.price)}
-                      </td>
-
-                      {/* Status Toggle */}
-                      <td style={{ padding: "0.75rem 1rem", textAlign: "center" }}>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(item)}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "0.3rem",
-                            padding: "0.25rem 0.65rem",
-                            borderRadius: "999px",
-                            fontSize: "0.75rem",
-                            fontWeight: "700",
-                            border: "none",
-                            cursor: "pointer",
-                            background: isActive ? "#dcfce7" : "#f8fafc",
-                            color: isActive ? "#15803d" : "#74788A",
-                            transition: "all 0.15s ease"
-                          }}
-                          title="Click to toggle status"
-                        >
-                          {isActive ? <CheckCircle size={12} /> : <XCircle size={12} />}
-                          {isActive ? "Active" : "Inactive"}
-                        </button>
-                      </td>
-
-                      {/* Actions */}
-                      <td style={{ padding: "0.75rem 1rem", textAlign: "center" }}>
-                        <div style={{ display: "inline-flex", gap: "0.4rem" }}>
-                          <button
-                            type="button"
-                            className="admin-action-btn"
-                            onClick={() => setBarcodeModalItem(item)}
-                            title="View & Print Barcode"
+                        {/* Category */}
+                        <td style={{ padding: "0.75rem 1rem" }}>
+                          <span
                             style={{
-                              width: "30px",
-                              height: "30px",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              borderRadius: "6px",
-                              border: "1px solid #bae6fd",
                               background: "#f0f9ff",
                               color: "#0284c7",
-                              cursor: "pointer"
+                              padding: "0.2rem 0.6rem",
+                              borderRadius: "4px",
+                              fontSize: "0.75rem",
+                              fontWeight: "600"
                             }}
                           >
-                            <BarcodeIcon size={14} />
-                          </button>
+                            {item.category || "General"}
+                          </span>
+                        </td>
+
+                        {/* Base Price */}
+                        <td style={{ padding: "0.75rem 1rem", fontWeight: "700", color: "#0C1F41" }}>
+                          {money(item.price)}
+                        </td>
+
+                        {/* Status Toggle */}
+                        <td style={{ padding: "0.75rem 1rem", textAlign: "center" }}>
                           <button
                             type="button"
-                            className="admin-action-btn admin-action-btn-edit"
-                            onClick={() => handleOpenEditModal(item)}
-                            title="Edit master item"
+                            onClick={() => handleToggleStatus(item)}
                             style={{
-                              width: "30px",
-                              height: "30px",
                               display: "inline-flex",
                               alignItems: "center",
-                              justifyContent: "center",
-                              borderRadius: "6px",
-                              border: "1px solid #bae6fd",
-                              background: "#f0f9ff",
-                              color: "#0284c7",
-                              cursor: "pointer"
+                              gap: "0.3rem",
+                              padding: "0.25rem 0.65rem",
+                              borderRadius: "999px",
+                              fontSize: "0.75rem",
+                              fontWeight: "700",
+                              border: "none",
+                              cursor: "pointer",
+                              background: isActive ? "#dcfce7" : "#f8fafc",
+                              color: isActive ? "#15803d" : "#74788A",
+                              transition: "all 0.15s ease"
                             }}
+                            title="Click to toggle status"
                           >
-                            <Edit2 size={13} />
+                            {isActive ? <CheckCircle size={12} /> : <XCircle size={12} />}
+                            {isActive ? "Active" : "Inactive"}
                           </button>
-                          <button
-                            type="button"
-                            className="admin-action-btn admin-action-btn-delete"
-                            onClick={() => handleDeleteItem(item)}
-                            title="Delete / Deactivate"
-                            style={{
-                              width: "30px",
-                              height: "30px",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              borderRadius: "6px",
-                              border: "1px solid #fee2e2",
-                              background: "#ffffff",
-                              color: "#ef4444",
-                              cursor: "pointer"
-                            }}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
+                        </td>
+
+                        {/* Actions */}
+                        <td style={{ padding: "0.75rem 1rem", textAlign: "center" }}>
+                          <div style={{ display: "inline-flex", gap: "0.4rem" }}>
+                            <button
+                              type="button"
+                              className="admin-action-btn"
+                              onClick={() => setBarcodeModalItem(item)}
+                              title="View & Print Barcode"
+                              style={{
+                                width: "30px",
+                                height: "30px",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                borderRadius: "6px",
+                                border: "1px solid #bae6fd",
+                                background: "#f0f9ff",
+                                color: "#0284c7",
+                                cursor: "pointer"
+                              }}
+                            >
+                              <BarcodeIcon size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-action-btn admin-action-btn-edit"
+                              onClick={() => handleOpenEditModal(item)}
+                              title="Edit master item"
+                              style={{
+                                width: "30px",
+                                height: "30px",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                borderRadius: "6px",
+                                border: "1px solid #bae6fd",
+                                background: "#f0f9ff",
+                                color: "#0284c7",
+                                cursor: "pointer"
+                              }}
+                            >
+                              <Edit2 size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-action-btn admin-action-btn-delete"
+                              onClick={() => handleDeleteItem(item)}
+                              title="Delete / Deactivate"
+                              style={{
+                                width: "30px",
+                                height: "30px",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                borderRadius: "6px",
+                                border: "1px solid #fee2e2",
+                                background: "#ffffff",
+                                color: "#ef4444",
+                                cursor: "pointer"
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination bar */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "0.75rem 1rem",
+              background: "#f0f9ff",
+              borderTop: "1px solid #bae6fd",
+              flexWrap: "wrap",
+              gap: "0.75rem"
+            }}
+          >
+            <div style={{ fontSize: "0.82rem", color: "#74788A" }}>
+              Showing <strong>{filteredItems.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}</strong> - <strong>{Math.min(currentPage * pageSize, filteredItems.length)}</strong> of <strong>{filteredItems.length}</strong> master items
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <button
+                disabled={currentPage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="admin-page-btn"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.25rem",
+                  padding: "0.35rem 0.65rem",
+                  border: "1px solid #D9DDE4",
+                  borderRadius: "6px",
+                  background: "#ffffff",
+                  cursor: currentPage <= 1 ? "not-allowed" : "pointer",
+                  opacity: currentPage <= 1 ? 0.5 : 1
+                }}
+              >
+                <ChevronLeft size={14} /> Prev
+              </button>
+              <span style={{ fontSize: "0.82rem", color: "#0C1F41" }}>
+                Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+              </span>
+              <button
+                disabled={currentPage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="admin-page-btn"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.25rem",
+                  padding: "0.35rem 0.65rem",
+                  border: "1px solid #D9DDE4",
+                  borderRadius: "6px",
+                  background: "#ffffff",
+                  cursor: currentPage >= totalPages ? "not-allowed" : "pointer",
+                  opacity: currentPage >= totalPages ? 0.5 : 1
+                }}
+              >
+                Next <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
         </div>
-
-        {/* Pagination bar */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "0.75rem 1rem",
-            background: "#f0f9ff",
-            borderTop: "1px solid #bae6fd",
-            flexWrap: "wrap",
-            gap: "0.75rem"
-          }}
-        >
-          <div style={{ fontSize: "0.82rem", color: "#74788A" }}>
-            Showing <strong>{filteredItems.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}</strong> - <strong>{Math.min(currentPage * pageSize, filteredItems.length)}</strong> of <strong>{filteredItems.length}</strong> master items
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <button
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="admin-page-btn"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.25rem",
-                padding: "0.35rem 0.65rem",
-                border: "1px solid #D9DDE4",
-                borderRadius: "6px",
-                background: "#ffffff",
-                cursor: currentPage <= 1 ? "not-allowed" : "pointer",
-                opacity: currentPage <= 1 ? 0.5 : 1
-              }}
-            >
-              <ChevronLeft size={14} /> Prev
-            </button>
-            <span style={{ fontSize: "0.82rem", color: "#0C1F41" }}>
-              Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
-            </span>
-            <button
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="admin-page-btn"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.25rem",
-                padding: "0.35rem 0.65rem",
-                border: "1px solid #D9DDE4",
-                borderRadius: "6px",
-                background: "#ffffff",
-                cursor: currentPage >= totalPages ? "not-allowed" : "pointer",
-                opacity: currentPage >= totalPages ? 0.5 : 1
-              }}
-            >
-              Next <ChevronRight size={14} />
-            </button>
-          </div>
         </div>
       </div>
 

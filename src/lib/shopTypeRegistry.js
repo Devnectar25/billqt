@@ -47,11 +47,13 @@ export function rememberShopType(shop) {
   save()
 }
 
-// the old names shops were saved with (the API accepts the same)
+// the old names shops were saved with (the API accepts the same). A shop type whose code is exactly the name wins:
+// "hotel" and "grocery" are shop types of their own now.
 const ALIASES = { kirana: "kirana_grocery", grocery: "kirana_grocery", clothing: "clothing_garments", garments: "clothing_garments", hotel: "hotel_food", restaurant: "hotel_food" }
 const codeOf = (shopOrType) => {
   const raw = typeof shopOrType === "string" ? shopOrType : (shopOrType && (shopOrType.business_type || shopOrType.category)) || ""
   const c = String(raw).trim().toLowerCase()
+  if (state.enabled && state.list.some((x) => x.code === c)) return c
   return ALIASES[c] || c
 }
 

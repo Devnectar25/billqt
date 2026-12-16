@@ -35,7 +35,8 @@ import {
   Link as LinkIcon,
   Image as ImageIcon,
   Barcode as BarcodeIcon,
-  Percent
+  Percent,
+  ShoppingCart
 } from "lucide-react"
 import { call, money, shortMoney, getCachedData, setCachedData, getStoredMenuItems, saveStoredMenuItems, clearStoredMenuItems, getCurrentUserKey, invalidateApiCache, updateItemStockInStorageAndCache, isMenuCategory, DEFAULT_SHOP_MENU_ITEMS, DEFAULT_KIRANA_MENU_ITEMS, getFallbackCatalogForCategory, isInventoryShop, stockInfo, formatQty, getAppLanguage } from "../lib/utils"
 import { shopTypeFor, localName } from "../lib/shopTypeRegistry"
@@ -56,8 +57,10 @@ import "../styles/Menu.css"
 import { LooseUnitPicker } from "./common/LooseUnitPicker"
 import { StockQtyInput } from "./common/StockQtyInput"
 import { GstPicker } from "./common/GstPicker"
+import { GroupFilterSelect } from "./common/GroupFilterSelect"
 import { shopUsesGst, normalizeGstRate, withGst } from "../lib/gst"
 import { unitLabel, formatStockQty, isLooseItem } from "../lib/units"
+import { defaultImageFor, fitProductPhoto } from "../lib/defaultImages"
 
 const getCustomItemCategoryIcon = (category) => {
   const c = String(category || "").toLowerCase()
@@ -315,13 +318,13 @@ export function Menu({ setView, requireAuth, user }) {
     return false
   }
 
-  const getItemPlaceholderIcon = (category, sz = 22) => {
+  const getItemPlaceholderIcon = (category, sz = 22, name = "") => {
     const cat = (category || "").toLowerCase()
     const isCloth = (selectedBusinessType || "").toLowerCase().includes("clothing") || (selectedBusinessType || "").toLowerCase().includes("garment") || cat.includes("wear") || cat.includes("cloth") || cat.includes("garment") || cat.includes("shirt") || cat.includes("saree") || cat.includes("dress") || cat.includes("kids") || cat.includes("jacket")
     const isFood = (selectedBusinessType || "").toLowerCase().includes("hotel") || (selectedBusinessType || "").toLowerCase().includes("food") || cat.includes("food") || cat.includes("bread") || cat.includes("beverage") || cat.includes("chai") || cat.includes("roti") || cat.includes("snack")
-    if (isCloth) return <Shirt size={sz} />
-    if (isFood) return <Utensils size={sz} />
-    return <ShoppingBag size={sz} />
+    // a picture rather than a bare icon: a covered dish for food, a box for everything else (sz is kept for callers)
+    void sz
+    return <img className="menu-default-img" src={defaultImageFor({ name, businessType: isCloth ? "cloth" : (isFood ? "food" : selectedBusinessType), category })} alt="" />
   }
 
   // Listen to shop updates to sync business type and clear personal menu
@@ -1427,9 +1430,7 @@ export function Menu({ setView, requireAuth, user }) {
             </button>
           </div>
 
-          {isInventory && items.length > 0 && (
-            <InventorySummary items={items} filter={stockFilter} onFilter={(f) => { setStockFilter(f); setMyMenuPage(1) }} formatMoney={money} />
-          )}
+          {/* phones: no stock summary boxes (the owner asked for a shorter page); the desktop view keeps them */}
             {isInventory && stockFilter !== "all" && (
               <div className="inv-filter-note">
                 <span>{stockFilter === "low" ? t("stock.showingLow", "Showing items with low stock") : stockFilter === "out" ? t("stock.showingOut", "Showing items that are out of stock") : t("stock.showingUntracked", "Showing items without stock")}</span>
@@ -1465,6 +1466,22 @@ export function Menu({ setView, requireAuth, user }) {
                   </button>
                 )
               })}
+            </div>
+          )}
+          {/* phones and small tablets: the same filter as one dropdown */}
+          {myMenuCategories.length > 1 && (
+            <div className="menu-group-select-wrap">
+              <GroupFilterSelect
+                groups={myMenuCategories.filter((c) => c.id !== "all")}
+                value={selectedCategory}
+                onChange={setSelectedCategory}
+                counts={myMenuCategories.reduce((acc, c) => {
+                  if (c.id !== "all") acc[c.id] = items.filter((it) => productGroupOf(it, selectedBusinessType) === c.id).length
+                  return acc
+                }, { all: items.length })}
+                allLabel={search.trim() ? t("menu.allCategories", "All Categories") : t("menu.allItems", "All Items")}
+                ariaLabel={t("productGroups.filter", "Filter products")}
+              />
             </div>
           )}
 
@@ -1776,13 +1793,14 @@ export function Menu({ setView, requireAuth, user }) {
                               src={catItem.image_url}
                               alt={catItem.name}
                               className="menu-card-image"
+                              onLoad={fitProductPhoto}
                               onError={(e) => {
                                 e.target.style.display = "none"
                               }}
                             />
                           ) : (
                             <div className="menu-card-image-placeholder">
-                              {getItemPlaceholderIcon(catItem.category, 26)}
+                              {getItemPlaceholderIcon(catItem.category, 26, catItem.name)}
                             </div>
                           )}
                           {showBarcode && catItem.barcode && (
@@ -1883,7 +1901,7 @@ export function Menu({ setView, requireAuth, user }) {
             <div className="menu-header-bar">
               <div className="menu-header-titles">
                 <span className="menu-eyebrow">
-                  <Utensils size={13} /> {isMenu ? t("menu.eyebrow", "SHOP MENU") : t("menu.eyebrowItem", "SHOP ITEM")}
+                  {isMenu ? <Utensils size={13} /> : <ShoppingCart size={13} />} {isMenu ? t("menu.eyebrow", "SHOP MENU") : t("menu.eyebrowItem", "SHOP ITEM")}
                 </span>
                 <h1 className="menu-main-title">{isMenu ? t("menu.title", "Menu") : t("menu.titleItem", "Item")}</h1>
                 <p className="menu-sub-title">
@@ -2011,6 +2029,7 @@ export function Menu({ setView, requireAuth, user }) {
             )}
                 <div className="menu-section-subheader">
                   <h3 className="menu-section-title">
+                    <LayoutGrid size={22} className="menu-section-icon" />
                     {isMenu ? t("menu.myMenu", "My Menu") : t("menu.myItems", "My Items")}
                     <span className="menu-items-count-badge">
                       {formatNum(filteredUserItems.length)} {filteredUserItems.length === 1 ? t("history.item", "item") : t("history.items", "items")}
@@ -2049,13 +2068,14 @@ export function Menu({ setView, requireAuth, user }) {
                               src={item.image_url}
                               alt={item.name}
                               className="menu-card-image"
+                              onLoad={fitProductPhoto}
                               onError={(e) => {
                                 e.target.style.display = "none"
                               }}
                             />
                           ) : (
                             <div className="menu-card-image-placeholder">
-                              {getItemPlaceholderIcon(item.category, 28)}
+                              {getItemPlaceholderIcon(item.category, 28, item.name)}
                             </div>
                           )}
                           <span className={`menu-card-status-pill ${isItemActive ? "active" : "inactive"}`}>
@@ -2087,6 +2107,7 @@ export function Menu({ setView, requireAuth, user }) {
                               onClick={() => setBarcodeModalItem(item)}
                               title={t("menu.viewBarcode", "View Barcode")}
                             >
+                              <BarcodeIcon size={14} />
                               <span>{t("menu.barcode", "Barcode")}</span>
                             </button>
                           )}
@@ -2265,13 +2286,14 @@ export function Menu({ setView, requireAuth, user }) {
                             src={catItem.image_url}
                             alt={catItem.name}
                             className="menu-card-image"
+                            onLoad={fitProductPhoto}
                             onError={(e) => {
                               e.target.style.display = "none"
                             }}
                           />
                         ) : (
                           <div className="menu-card-image-placeholder">
-                            {getItemPlaceholderIcon(catItem.category, 26)}
+                            {getItemPlaceholderIcon(catItem.category, 26, catItem.name)}
                           </div>
                         )}
                         {showBarcode && catItem.barcode && (
@@ -2433,7 +2455,7 @@ export function Menu({ setView, requireAuth, user }) {
                         onError={(e) => { e.currentTarget.style.display = "none" }}
                       />
                     ) : (
-                      getItemPlaceholderIcon(selectedCatalogItem.category, 24)
+                      getItemPlaceholderIcon(selectedCatalogItem.category, 24, selectedCatalogItem.name)
                     )}
                   </div>
                   <div className="amm-item-text">
@@ -2698,7 +2720,7 @@ export function Menu({ setView, requireAuth, user }) {
                         onError={(e) => { e.currentTarget.style.display = "none" }}
                       />
                     ) : (
-                      getItemPlaceholderIcon(editingItem.category, 22)
+                      getItemPlaceholderIcon(editingItem.category, 22, editingItem.name)
                     )}
                   </div>
                   <div className="amm-item-text">

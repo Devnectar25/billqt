@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from "react"
+import { Fragment, useEffect, useState, useMemo, useRef } from "react"
 import {
   Receipt,
   Printer,
@@ -517,6 +517,16 @@ export function History({ setView, setSelectedBillId, user }) {
               </select>
             </div>
           </div>
+
+          {/* phone: payment filter as chips (the two selects are hidden there) */}
+          <div className="history-pay-chips" role="group" aria-label={t("history.filterByPayment", "Filter by payment")}>
+            {[["All", t("history.all", "All")], ["Cash", t("history.cash", "Cash")], ["UPI", t("history.upi", "UPI")], ["Card", t("history.card", "Card")], ["Credit", t("history.credit", "Credit")], ["Online", t("history.online", "Online")]].map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={paymentMode === value} className={paymentMode === value ? "active" : ""}
+                onClick={() => { setPaymentMode(value); setPage(1) }}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Bills Content */}
@@ -525,8 +535,21 @@ export function History({ setView, setSelectedBillId, user }) {
         ) : Array.isArray(filteredBills) && filteredBills.length > 0 ? (
           <>
             <div className="history-list">
-              {filteredBills.map((bill) => {
+              {filteredBills.map((bill, billIdx) => {
                 const rawDate = bill.created_at || bill.rawBill?.created_at
+                // phone: a heading over each day's receipts (Today / Yesterday / the date)
+                const dayKey = rawDate ? new Date(rawDate).toDateString() : ""
+                const prevRaw = billIdx > 0 ? (filteredBills[billIdx - 1].created_at || filteredBills[billIdx - 1].rawBill?.created_at) : null
+                const newDay = Boolean(dayKey) && (billIdx === 0 || !prevRaw || new Date(prevRaw).toDateString() !== dayKey)
+                const dayLabel = (() => {
+                  if (!dayKey) return ""
+                  const today = new Date()
+                  const yesterday = new Date(); yesterday.setDate(today.getDate() - 1)
+                  if (dayKey === today.toDateString()) return t("history.today", "Today")
+                  if (dayKey === yesterday.toDateString()) return t("history.yesterday", "Yesterday")
+                  return formatDateLocale(rawDate)
+                })()
+                const isPending = activeTab === "printed" && ((bill.payment_mode || "").toLowerCase() === "credit" || (bill.status || "").toLowerCase() === "pending")
                 const dateStr = rawDate ? formatDateLocale(rawDate) : (bill.dateFormatted || "18 Sept 2026")
                 const timeStr = rawDate ? formatTimeLocale(rawDate) : (bill.timeFormatted || "02:56 PM")
 
@@ -542,11 +565,15 @@ export function History({ setView, setSelectedBillId, user }) {
                 const invoiceNum = bill.number || bill.invoiceNo || bill.billNumber || `SLP-${bill.id}`
 
                 return (
+                  <Fragment key={bill.id}>
+                  {newDay && <div className="history-day-head">{dayLabel}</div>}
                   <div
                     data-testid={`history-bill-${bill.id}`}
                     className="history-row-card"
-                    key={bill.id}
                   >
+                    <span className={`history-row-icon ${isPending ? "pending" : getPaymentClass(bill.payment_mode)}`} aria-hidden="true">
+                      {isPending ? <Clock size={17} /> : <Receipt size={17} />}
+                    </span>
                     <div className="history-card-top-group">
                       <div className="history-main-info-group">
                         {/* 2. Invoice No. */}
@@ -643,6 +670,7 @@ export function History({ setView, setSelectedBillId, user }) {
                       </div>
                     </div>
                   </div>
+                  </Fragment>
                 )
               })}
             </div>
@@ -1919,6 +1947,228 @@ export function History({ setView, setSelectedBillId, user }) {
             min-height: 32px !important;
             border-radius: 8px !important;
           }
+        }
+
+        /* Phone pieces that desktop does not show */
+        .history-day-head,
+        .history-row-icon,
+        .history-pay-chips {
+          display: none;
+        }
+
+        /* --------------------------------------------------------
+           PHONE VIEW (<= 768px): a calm statement-style list. One white sheet with the day's receipts under a date
+           heading, slim rows (icon, receipt no., amount; time, items, payment), payment filter as chips.
+           -------------------------------------------------------- */
+        @media (max-width: 768px) {
+          .page.history-page .page-intro { margin-bottom: 10px !important; }
+          .page.history-page .page-intro .menu-eyebrow { display: none !important; }
+          .page.history-page .page-intro .menu-main-title {
+            font-size: 1.45rem !important;
+            line-height: 1.15 !important;
+            letter-spacing: -0.02em !important;
+            margin: 0 0 2px !important;
+          }
+          .page.history-page .page-intro .menu-sub-title { font-size: 0.8rem !important; color: #64748b !important; margin: 0 !important; }
+          .page.history-page .history-plan-line {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+            margin: 8px 0 0 !important;
+            padding: 3px 10px !important;
+            border-radius: 999px !important;
+            background: #ecfdf5 !important;
+            color: #047857 !important;
+            font-size: 0.72rem !important;
+          }
+
+          /* months: a slim scrolling row */
+          .page.history-page .history-months { gap: 6px !important; padding: 0 0 8px !important; margin: 0 0 8px !important; scrollbar-width: none; }
+          .page.history-page .history-months::-webkit-scrollbar { display: none; }
+          .page.history-page .history-months button {
+            height: 30px !important;
+            padding: 0 12px !important;
+            font-size: 0.78rem !important;
+            box-shadow: none !important;
+          }
+
+          /* Saved / Print: a light segmented control */
+          .page.history-page .history-tab-switcher-wrapper { margin-bottom: 10px !important; }
+          .page.history-page .history-tab-switcher {
+            padding: 3px !important;
+            border-radius: 12px !important;
+            background: #eef5fc !important;
+            border: none !important;
+            box-shadow: none !important;
+          }
+          .page.history-page .history-tab-btn {
+            height: 36px !important;
+            border-radius: 9px !important;
+            font-size: 0.82rem !important;
+            box-shadow: none !important;
+          }
+          .page.history-page .history-tab-btn.active {
+            background: #ffffff !important;
+            color: #0369a1 !important;
+            box-shadow: 0 1px 4px rgba(2, 132, 199, 0.14) !important;
+          }
+          .page.history-page .history-tab-btn.active .history-tab-badge { background: #e0f2fe !important; color: #0369a1 !important; }
+          .page.history-page .history-tab-btn.active svg { color: #0369a1 !important; stroke: currentColor !important; }
+
+          /* search, then the payment chips (the two selects go) */
+          .page.history-page .table-controls-bar { gap: 8px !important; margin-bottom: 12px !important; padding: 0 !important; background: none !important; border: none !important; box-shadow: none !important; }
+          .page.history-page .search-input-wrapper { height: 42px !important; border-radius: 12px !important; }
+          .page.history-page .filter-controls-group { display: none !important; }
+          .page.history-page .history-pay-chips {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            width: 100%;
+          }
+          .page.history-page .history-pay-chips::-webkit-scrollbar { display: none; }
+          .page.history-page .history-pay-chips button {
+            flex: none;
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 999px;
+            border: 1px solid #dbe7f3;
+            background: #ffffff;
+            color: #475569;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+          }
+          .page.history-page .history-pay-chips button.active { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+
+          /* the list: one sheet, rows split by hairlines, a heading per day */
+          .page.history-page .history-list {
+            gap: 0 !important;
+            background: #ffffff;
+            border: 1px solid #e3edf7;
+            border-radius: 16px;
+            overflow: hidden;
+          }
+          .page.history-page .history-day-head {
+            display: block;
+            padding: 9px 14px 7px;
+            background: #f7fafd;
+            border-top: 1px solid #edf2f8;
+            color: #64748b;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+          }
+          .page.history-page .history-list > .history-day-head:first-child { border-top: none; }
+
+          .page.history-page .history-row-card {
+            display: grid !important;
+            grid-template-columns: 38px auto minmax(0, 1fr) auto auto !important;
+            grid-template-areas:
+              "icon inv inv total act"
+              "icon time items pay act" !important;
+            align-items: center !important;
+            column-gap: 10px !important;
+            row-gap: 3px !important;
+            padding: 12px 12px 12px 14px !important;
+            border: none !important;
+            border-top: 1px solid #f1f5f9 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            background: #ffffff !important;
+            transform: none !important;
+          }
+          .page.history-page .history-day-head + .history-row-card { border-top: none !important; }
+          .page.history-page .history-row-card:active { background: #f8fbff !important; }
+
+          /* the groups step aside so their pieces sit straight in the grid */
+          .page.history-page .history-card-top-group,
+          .page.history-page .history-main-info-group,
+          .page.history-page .history-card-bottom-group { display: contents !important; }
+
+          .page.history-page .history-row-icon {
+            grid-area: icon;
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: #e0f2fe;
+            color: #0284c7;
+          }
+          .page.history-page .history-row-icon.mode-upi { background: #ede9fe; color: #6d28d9; }
+          .page.history-page .history-row-icon.mode-card { background: #e0e7ff; color: #4338ca; }
+          .page.history-page .history-row-icon.pending { background: #fef3c7; color: #b45309; }
+
+          .page.history-page .history-col-invoice { grid-area: inv; min-width: 0 !important; width: auto !important; }
+          .page.history-page .history-invoice-num {
+            font-size: 0.88rem !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            letter-spacing: 0 !important;
+          }
+          .page.history-page .history-sub-meta-row { margin-top: 1px !important; }
+
+          .page.history-page .history-col-date { grid-area: time; margin: 0 !important; }
+          .page.history-page .history-date-main { display: none !important; }
+          .page.history-page .history-time-sub { font-size: 0.74rem !important; color: #64748b !important; }
+
+          .page.history-page .history-col-items {
+            grid-area: items;
+            font-size: 0.74rem !important;
+            color: #94a3b8 !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          .page.history-page .history-col-items::before { content: "· "; }
+
+          .page.history-page .mobile-only-total { grid-area: total; margin: 0 !important; text-align: right !important; }
+          .page.history-page .mobile-only-total strong { font-size: 0.95rem !important; font-weight: 800 !important; color: #0f172a !important; }
+
+          /* payment and paid state as quiet text, not badges */
+          .page.history-page .history-col-payment { grid-area: pay; justify-content: flex-end !important; gap: 6px !important; }
+          .page.history-page .history-payment-badge {
+            padding: 0 !important;
+            background: none !important;
+            border: none !important;
+            color: #64748b !important;
+            font-size: 0.72rem !important;
+            font-weight: 600 !important;
+          }
+          .page.history-page .history-status-badge-paid,
+          .page.history-page .history-status-badge-pending {
+            padding: 0 !important;
+            background: none !important;
+            border: none !important;
+            font-size: 0.72rem !important;
+            font-weight: 700 !important;
+            gap: 2px !important;
+          }
+          .page.history-page .history-status-badge-paid { color: #059669 !important; }
+          .page.history-page .history-status-badge-pending { color: #b45309 !important; }
+
+          .page.history-page .history-col-actions { grid-area: act; margin: 0 !important; gap: 6px !important; }
+          .page.history-page .history-edit-bill-btn span { display: none !important; }
+          .page.history-page .history-edit-bill-btn { width: 34px !important; padding: 0 !important; justify-content: center !important; }
+          .page.history-page .history-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            border-radius: 10px !important;
+            background: #f0f9ff !important;
+            border: 1px solid #e0f2fe !important;
+            color: #0284c7 !important;
+          }
+
+          /* pages: just previous, the numbers and next */
+          .page.history-page .pagination-bar { flex-direction: column !important; gap: 8px !important; padding: 12px 0 4px !important; background: none !important; border: none !important; box-shadow: none !important; }
+          .page.history-page .pagination-info { font-size: 0.74rem !important; color: #94a3b8 !important; }
+          .page.history-page .pagination-controls > .pagination-btn:first-child,
+          .page.history-page .pagination-controls > .pagination-btn:last-child { display: none !important; }
         }
       `}</style>
     </div>

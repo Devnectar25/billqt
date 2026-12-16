@@ -13737,8 +13737,8 @@ body.is-native-app .public-footer,
 }
 
 .badge-office {
-  background: #fef3c7;
-  color: #d97706;
+  background: #e0f2fe;
+  color: #0369a1;
 }
 
 .method-card-content {
@@ -13817,12 +13817,12 @@ body.is-native-app .public-footer,
 }
 
 .channel-btn-office {
-  background: #fffbeb;
-  color: #d97706;
+  background: #f0f9ff;
+  color: #0284c7;
 }
 
 .channel-btn-office:hover {
-  background: #fef3c7;
+  background: #e0f2fe;
 }
 
 .mobile-chevron-box {

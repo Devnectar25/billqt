@@ -12,6 +12,7 @@ import { useToast } from "./common/Toast"
 import { MiniReceiptPreview } from "./MiniReceiptPreview"
 import { RealisticReceiptView } from "./RealisticReceiptView"
 import { VoiceInputButton } from "./common/VoiceInputButton"
+import "../styles/Templates.css"
 
 export const BUILTIN_TEMPLATES = [
   {
@@ -252,6 +253,41 @@ export const BUILTIN_TEMPLATES = [
   }
 ]
 
+/* Two drawn receipts for the page banner (decoration only, BillQT blues) */
+function ReceiptStackArt() {
+  const zig = (x, y, w) => {
+    let d = ""
+    for (let i = 0; i <= w; i += 10) d += `L${x + w - i},${y + (i / 10) % 2 * 6} `
+    return d
+  }
+  return (
+    <svg className="templates-receipt-art" viewBox="0 0 260 180" focusable="false">
+      <ellipse cx="130" cy="170" rx="104" ry="7" fill="#0284c7" opacity="0.12" />
+      <g transform="rotate(-8 92 92)">
+        <path d={`M40 24h104v122 ${zig(40, 146, 104)}Z`} fill="#ffffff" stroke="#bae6fd" strokeWidth="2" strokeLinejoin="round" />
+        <rect x="56" y="38" width="72" height="8" rx="4" fill="#0284c7" opacity="0.85" />
+        <rect x="68" y="52" width="48" height="5" rx="2.5" fill="#bae6fd" />
+        {[70, 82, 94, 106].map((y) => (
+          <g key={y}><rect x="56" y={y} width="44" height="5" rx="2.5" fill="#e0f2fe" /><rect x="108" y={y} width="20" height="5" rx="2.5" fill="#bae6fd" /></g>
+        ))}
+        <rect x="56" y="124" width="72" height="10" rx="3" fill="#0c4a6e" />
+      </g>
+      <g transform="rotate(6 172 96)">
+        <path d={`M120 30h104v124 ${zig(120, 154, 104)}Z`} fill="#ffffff" stroke="#7dd3fc" strokeWidth="2" strokeLinejoin="round" />
+        <circle cx="172" cy="48" r="8" fill="#e0f2fe" stroke="#0284c7" strokeWidth="2" />
+        <rect x="144" y="62" width="56" height="6" rx="3" fill="#0c4a6e" opacity="0.85" />
+        {[78, 90, 102, 114].map((y) => (
+          <g key={y}><rect x="136" y={y} width="44" height="5" rx="2.5" fill="#e0f2fe" /><rect x="188" y={y} width="20" height="5" rx="2.5" fill="#7dd3fc" /></g>
+        ))}
+        <rect x="136" y="128" width="72" height="12" rx="3" fill="#0284c7" />
+        <rect x="150" y="144" width="44" height="4" rx="2" fill="#bae6fd" />
+      </g>
+      <path d="M232 26l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#38bdf8" />
+      <path d="M24 60l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#7dd3fc" />
+    </svg>
+  )
+}
+
 export function Templates({ setView, user }) {
   const { t } = useTranslation()
   const { tDb, formatNum } = useDbTranslation()
@@ -377,12 +413,8 @@ export function Templates({ setView, user }) {
             </p>
           </div>
 
-          <div className="templates-hero-center-art">
-            <img 
-              src="https://apzabspkfpuszlduyoqv.supabase.co/storage/v1/object/public/UI_Images/templates_hero_illustration.jpg" 
-              alt={t("templatesPage.artAlt", "Receipt Templates Artwork")} 
-              className="templates-hero-art-img" 
-            />
+          <div className="templates-hero-center-art" aria-hidden="true">
+            <ReceiptStackArt />
           </div>
 
           <div className="templates-hero-badges-col">

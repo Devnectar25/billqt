@@ -250,9 +250,16 @@ export function matchesItemFuzzy(item, query, options = {}) {
   const translatedName = String(options.translatedName || (options.tDb ? options.tDb(item?.name) : '') || '').trim().toLowerCase()
   const translatedCategory = String(options.translatedCategory || (options.tDb ? options.tDb(item?.category) : '') || '').trim().toLowerCase()
 
+  // other names the item goes by ("Golgappa; Puchka" for Pani Puri), so any of them finds it
+  const aliasNames = String(item?.aliases || '')
+    .split(/[;,\n]+/)
+    .map((a) => a.trim().toLowerCase())
+    .filter(Boolean)
+
   const candidateStrings = [
     itemName,
     translatedName,
+    ...aliasNames,
     itemCategory,
     translatedCategory,
     itemBarcode
@@ -287,7 +294,7 @@ export function matchesItemFuzzy(item, query, options = {}) {
   // 3. Whole phrase match without spaces ("masalautappa", or a name split differently: "masala uth appa")
   const joinedQ = qWords.join('')
   const phrases = [collapseRepeats(joinedQ), phoneticKey(joinedQ)]
-  for (const candidate of [itemName, translatedName].filter(Boolean)) {
+  for (const candidate of [itemName, translatedName, ...aliasNames].filter(Boolean)) {
     const joinedT = tokenizeText(candidate).join('')
     const targets = [collapseRepeats(joinedT), phoneticKey(joinedT)]
     for (let i = 0; i < 2; i++) {

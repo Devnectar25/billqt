@@ -5,7 +5,9 @@ import {
   Receipt,
   Plus,
   Utensils,
-  Pencil
+  Pencil,
+  ArrowRight,
+  FileText
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../lib/translator"
@@ -284,10 +286,10 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          padding: 11px 18px;
+          padding: 13px 22px;
           border: none;
-          border-radius: 12px;
-          background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+          border-radius: 14px;
+          background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 55%, #0369a1 100%);
           color: #ffffff;
           font-size: 0.9rem;
           font-weight: 700;
@@ -297,45 +299,61 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
         }
         .home-greeting-cta:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(2, 132, 199, 0.32); }
         .home-greeting-cta:active { transform: translateY(0); }
+        .home-greeting-cta-arrow { transition: transform 0.15s ease; }
+        .home-greeting-cta:hover .home-greeting-cta-arrow { transform: translateX(3px); }
 
         /* Recent Bills Section */
         .home-recent-section {
           margin-top: 18px;
           box-sizing: border-box;
           width: 100%;
+          padding: 20px 22px 22px;
+          border-radius: 22px;
+          background: rgba(255, 255, 255, 0.92);
+          border: 1px solid #e6f1fb;
+          box-shadow: 0 1px 2px rgba(2, 132, 199, 0.04), 0 10px 30px rgba(2, 132, 199, 0.06);
         }
 
         .home-recent-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 12px;
+          gap: 10px;
+          margin-bottom: 16px;
+          padding-bottom: 14px;
+          border-bottom: 1px solid #eef5fb;
         }
 
         .home-recent-title {
-          font-size: 1.08rem;
-          font-weight: 700;
-          color: #0f172a;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 1.12rem;
+          font-weight: 800;
+          color: #0c1f41;
           margin: 0;
         }
 
+        .home-recent-title svg { color: #0284c7; flex: none; }
+
         .home-recent-view-all {
           font-size: 0.84rem;
-          font-weight: 600;
+          font-weight: 700;
           color: #0284c7;
           display: inline-flex;
           align-items: center;
-          gap: 3px;
+          gap: 6px;
           cursor: pointer;
-          background: none;
-          border: none;
-          padding: 2px 4px;
-          border-radius: 6px;
-          transition: opacity 0.15s, transform 0.15s;
+          background: #f0f9ff;
+          border: 1px solid #e0f2fe;
+          padding: 6px 14px;
+          border-radius: 999px;
+          min-height: 0 !important;
+          transition: background 0.15s, transform 0.15s;
         }
 
         .home-recent-view-all:hover {
-          opacity: 0.82;
+          background: #e0f2fe;
           transform: translateX(2px);
         }
 
@@ -349,8 +367,8 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
 
         .home-bill-row {
           background: #ffffff;
-          border-radius: 12px;
-          border: 1px solid #f1f5f9;
+          border-radius: 14px;
+          border: 1px solid #eef5fb;
           padding: 12px 16px;
           display: flex;
           align-items: center;
@@ -364,8 +382,8 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
         }
 
         .home-bill-row:hover {
-          border-color: #e2e8f0;
-          box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+          border-color: #bae6fd;
+          box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08);
         }
 
         .home-bill-left {
@@ -447,23 +465,24 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
         }
 
         .status-pill-paid {
-          background: #dcfce7;
-          color: #15803d;
+          background: #e0f2fe;
+          color: #0369a1;
         }
 
         .status-pill-pending {
-          background: #fef3c7;
-          color: #b45309;
+          background: #ffffff;
+          color: #0284c7;
+          box-shadow: inset 0 0 0 1px #7dd3fc;
         }
 
         .status-pill-draft {
-          background: #e0f2fe;
+          background: #f0f9ff;
           color: #0284c7;
         }
 
         .status-pill-overdue {
-          background: #fee2e2;
-          color: #b91c1c;
+          background: #0369a1;
+          color: #ffffff;
         }
 
         .home-bill-edit-pill-btn {
@@ -522,10 +541,9 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
 
         /* Empty State */
         .home-empty-state {
-          background: #ffffff;
-          border-radius: 14px;
-          border: 1px dashed #e2e8f0;
-          padding: 30px 16px;
+          background: transparent;
+          border: none;
+          padding: 10px 16px 4px;
           text-align: center;
           display: flex;
           flex-direction: column;
@@ -535,22 +553,52 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
         }
 
         .home-empty-icon-wrap {
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          background: #f0f9ff;
-          border: 1px solid #bae6fd;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: #0284c7;
-          margin-bottom: 10px;
+          position: relative;
+          width: 92px;
+          height: 84px;
+          display: grid;
+          place-items: center;
+          margin-bottom: 8px;
         }
+        .home-empty-paper {
+          width: 60px;
+          height: 66px;
+          border-radius: 14px;
+          display: grid;
+          place-items: center;
+          color: #0284c7;
+          background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 100%);
+          border: 1.5px solid #7dd3fc;
+          box-shadow: 0 10px 22px rgba(2, 132, 199, 0.16);
+        }
+        .home-empty-pen {
+          position: absolute;
+          right: 12px;
+          bottom: 6px;
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          display: grid;
+          place-items: center;
+          color: #ffffff;
+          background: linear-gradient(135deg, #0ea5e9, #0284c7);
+          box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+        }
+        .home-empty-spark {
+          position: absolute;
+          width: 8px;
+          height: 8px;
+          background: #38bdf8;
+          clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+        }
+        .home-empty-spark.s1 { left: 4px; top: 30px; }
+        .home-empty-spark.s2 { right: 4px; top: 6px; width: 10px; height: 10px; }
+        .home-empty-spark.s3 { left: 14px; bottom: 6px; width: 6px; height: 6px; background: #7dd3fc; }
 
         .home-empty-title {
-          font-size: 0.98rem;
-          font-weight: 700;
-          color: #0f172a;
+          font-size: 1.04rem;
+          font-weight: 800;
+          color: #0c1f41;
           margin: 0 0 3px;
         }
 
@@ -604,17 +652,53 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
             padding: 8px 10px 0;
           }
 
-          .home-greeting { margin: 0 0 14px; gap: 10px; }
-          .home-greeting-title { font-size: 1.5rem; }
-          .home-greeting-sub { font-size: 0.9rem; margin-top: 4px; }
-          .home-greeting-cta { padding: 9px 12px; font-size: 0.82rem; }
+          /* the greeting as one card: soft blue wash, fine border, the button across the foot */
+          .home-greeting {
+            position: relative;
+            overflow: hidden;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 14px;
+            margin: 0 0 14px;
+            padding: 18px 16px 16px;
+            border-radius: 20px;
+            border: 1px solid #dbeaf7;
+            background:
+              radial-gradient(260px 140px at 100% 0%, rgba(186, 230, 253, 0.55), transparent 70%),
+              linear-gradient(180deg, #ffffff 0%, #f5faff 100%);
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05), 0 18px 36px -24px rgba(2, 132, 199, 0.4);
+          }
+          .home-greeting::after {
+            content: "";
+            position: absolute;
+            right: -26px;
+            top: -26px;
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            border: 14px solid rgba(2, 132, 199, 0.06);
+            pointer-events: none;
+          }
+          .home-greeting-title { font-size: 1.32rem; line-height: 1.25; }
+          .home-greeting-title span { display: block; }
+          .home-greeting-sub { font-size: 0.86rem; margin-top: 6px; }
+          .home-greeting-cta {
+            justify-content: center;
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 0.92rem;
+          }
 
           .home-recent-section {
             margin-top: 14px;
+            padding: 14px 14px 16px;
+            border-radius: 18px;
           }
 
           .home-recent-header {
-            margin-bottom: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
           }
 
           .home-recent-title {
@@ -712,8 +796,9 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
           className="home-greeting-cta"
           onClick={() => setView(isHotel ? "tables" : "bills")}
         >
-          {isHotel ? <Utensils size={16} /> : <Plus size={16} />}
+          {isHotel ? <Utensils size={16} /> : null}
           <span>{isHotel ? t("home.openTables", "Open tables") : t("home.newBill", "New Bill")}</span>
+          <ArrowRight size={16} className="home-greeting-cta-arrow" />
         </button>
       </div>
 
@@ -726,14 +811,15 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
       {/* 3. RECENT BILLS SECTION */}
       <div className="home-recent-section">
         <div className="home-recent-header">
-          <h2 className="home-recent-title">{t("home.recentBills", "Recent Bills")}</h2>
+          <h2 className="home-recent-title"><FileText size={20} /> {t("home.recentBills", "Recent Bills")}</h2>
           <button
             type="button"
             data-testid="home-view-all-bills"
             className="home-recent-view-all"
             onClick={() => setView("history")}
           >
-            <span>{t("home.viewAll", "View All →")}</span>
+            <span>{t("home.viewAll", "View All →").replace(/\s*→\s*$/, "")}</span>
+            <ArrowRight size={14} />
           </button>
         </div>
 
@@ -815,7 +901,7 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
                       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 6px" }}>
                         <p className="home-bill-number">{formatNum(billNumberDisplay)}</p>
                         {bill.table_number && (
-                          <span style={{ fontSize: "0.68rem", fontWeight: "600", padding: "1px 5px", borderRadius: "4px", background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe", whiteSpace: "nowrap" }}>
+                          <span style={{ fontSize: "0.68rem", fontWeight: "600", padding: "1px 5px", borderRadius: "4px", background: "#f0f9ff", color: "#0369a1", border: "1px solid #bae6fd", whiteSpace: "nowrap" }}>
                             {getTableDisplayName(bill.table_number, t, formatNum)}
                           </span>
                         )}
@@ -865,8 +951,10 @@ export function Dashboard({ setView, setSelectedBillId, requireAuth, user }) {
           </div>
         ) : (
           <div className="home-empty-state">
-            <div className="home-empty-icon-wrap">
-              <Receipt size={24} />
+            <div className="home-empty-icon-wrap" aria-hidden="true">
+              <i className="home-empty-spark s1" /><i className="home-empty-spark s2" /><i className="home-empty-spark s3" />
+              <span className="home-empty-paper"><FileText size={34} strokeWidth={1.6} /></span>
+              <span className="home-empty-pen"><Pencil size={14} /></span>
             </div>
             <p className="home-empty-title">
               {t("home.noRecentBills", "No bills yet today")}

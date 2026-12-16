@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
-import { X, Plus, Minus, PackagePlus, PackageMinus, ClipboardCheck, History, Boxes, AlertTriangle } from "lucide-react"
+import { X, Plus, Minus, PackagePlus, PackageMinus, ClipboardCheck, History, Boxes, AlertTriangle, Package, Bell, AlertCircle, Box, IndianRupee, BarChart3 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { call, invalidateApiCache, stockInfo, formatQty, updateItemStockInStorageAndCache } from "../../lib/utils"
 import { formatStockQty, unitLabel } from "../../lib/units"
@@ -324,8 +324,9 @@ export function StockModal({ item, isOpen, onClose, onSaved }) {
   )
 }
 
-/** Small "12 in stock" / "Low: 3" / "Out of stock" pill for an item card */
-export function StockBadge({ item, compact = false, onClick }) {
+/** Small "12 in stock" / "Low: 3" / "Out of stock" pill for an item card. countOnly: just the box icon and the
+ * number ("12", "0"; the full text is its tooltip) */
+export function StockBadge({ item, compact = false, countOnly = false, onClick }) {
   const { t } = useTranslation()
   const info = stockInfo(item)
   const text = info.level === "none"
@@ -336,13 +337,15 @@ export function StockBadge({ item, compact = false, onClick }) {
         ? t("stock.lowCount", "Low: {{n}} left", { n: formatStockQty(info.qty, item?.unit) })
         : t("stock.countShort", "{{n}} in stock", { n: formatStockQty(info.qty, item?.unit) })
   const Tag = onClick ? "button" : "span"
+  const short = countOnly && info.level !== "none"
   return (
     <Tag
       {...(onClick ? { type: "button", onClick } : {})}
-      className={`stock-badge stock-badge-${info.level} ${onClick ? "clickable" : ""}`}
-      title={onClick ? t("stock.title", "Manage stock") : undefined}
+      className={`stock-badge stock-badge-${info.level} ${onClick ? "clickable" : ""}${short ? " stock-badge-count" : ""}`}
+      title={short ? text : (onClick ? t("stock.title", "Manage stock") : undefined)}
+      aria-label={short ? text : undefined}
     >
-      <Boxes size={12} /> {text}
+      <Boxes size={12} /> {short ? formatStockQty(Math.max(0, info.qty), item?.unit) : text}
     </Tag>
   )
 }
@@ -364,10 +367,10 @@ export function InventorySummary({ items, filter, onFilter, formatMoney }) {
   }, [items])
 
   const tiles = [
-    { key: "all", label: t("stock.tileTracked", "Items in stock list"), value: sum.tracked, tone: "blue" },
-    { key: "low", label: t("stock.tileLow", "Low stock"), value: sum.low, tone: "amber" },
-    { key: "out", label: t("stock.tileOut", "Out of stock"), value: sum.out, tone: "red" },
-    { key: "untracked", label: t("stock.tileUntracked", "Stock not set"), value: sum.untracked, tone: "slate" }
+    { key: "all", label: t("stock.tileTracked", "Items in stock list"), value: sum.tracked, tone: "blue", Icon: Package },
+    { key: "low", label: t("stock.tileLow", "Low stock"), value: sum.low, tone: "amber", Icon: Bell },
+    { key: "out", label: t("stock.tileOut", "Out of stock"), value: sum.out, tone: "red", Icon: AlertCircle },
+    { key: "untracked", label: t("stock.tileUntracked", "Stock not set"), value: sum.untracked, tone: "slate", Icon: Box }
   ]
 
   return (
@@ -379,13 +382,20 @@ export function InventorySummary({ items, filter, onFilter, formatMoney }) {
           className={`inv-tile inv-tile-${tile.tone} ${filter === tile.key && tile.key !== "all" ? "active" : ""}`}
           onClick={() => onFilter?.(filter === tile.key ? "all" : tile.key)}
         >
-          <span className="inv-tile-value">{tile.value}</span>
-          <span className="inv-tile-label">{tile.label}</span>
+          <span className="inv-tile-icon" aria-hidden="true"><tile.Icon size={20} /></span>
+          <span className="inv-tile-text">
+            <span className="inv-tile-value">{tile.value}</span>
+            <span className="inv-tile-label">{tile.label}</span>
+          </span>
         </button>
       ))}
       <div className="inv-tile inv-tile-value-box">
-        <span className="inv-tile-value">{formatMoney ? formatMoney(sum.value) : sum.value}</span>
-        <span className="inv-tile-label">{t("stock.tileValue", "Stock value")}</span>
+        <span className="inv-tile-icon" aria-hidden="true"><IndianRupee size={20} /></span>
+        <span className="inv-tile-text">
+          <span className="inv-tile-value">{formatMoney ? formatMoney(sum.value) : sum.value}</span>
+          <span className="inv-tile-label">{t("stock.tileValue", "Stock value")}</span>
+        </span>
+        <BarChart3 size={26} className="inv-tile-chart" aria-hidden="true" />
       </div>
     </div>
   )

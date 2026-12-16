@@ -6,7 +6,7 @@ import { SUPPORT_EMAIL } from "./legalContent"
 export const POLICY_EFFECTIVE_DATE = "21 November 2026" // a policy changed later has its own `effective` date
 export const POLICY_CONTACT = {
   email: SUPPORT_EMAIL,
-  address: "Indiranagar, Bengaluru, Karnataka, India",
+  address: "DevNectar Consultancy, Hinjawadi, Pune, Maharashtra, India",
   hours: "Monday to Saturday, 9 AM to 8 PM IST"
 }
 

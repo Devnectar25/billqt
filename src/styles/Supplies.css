@@ -1,0 +1,206 @@
+/* =====================================================================================================================
+   Supplies page (Printers, Rolls & Billing Gear) redesign. One theme colour (BillQT blue): a light-blue banner with a
+   drawn receipt printer like the other pages, blue active filter, product cards with a clean photo stage, two products
+   in a row on phones. Every rule starts at .products-page (old rules in App.css use !important, so these do too).
+   ===================================================================================================================== */
+.products-page {
+  --sg-ink: #0c1f41;
+  --sg-ink-2: #475569;
+  --sg-line: #e4ecf4;
+  --sg-blue: #0284c7;
+  --sg-shadow: 0 1px 2px rgba(12, 31, 65, 0.04), 0 10px 28px rgba(2, 132, 199, 0.06);
+}
+
+/* ---------- desktop banner ---------- */
+.products-page .products-header-bar {
+  position: relative;
+  overflow: hidden;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 1.5rem !important;
+  padding: 1.4rem 1.75rem !important;
+  margin-bottom: 1.25rem !important;
+  border-radius: 22px !important;
+  border: 1px solid #d4ebfb !important;
+  background:
+    radial-gradient(520px 220px at 0% 0%, rgba(255, 255, 255, 0.9), transparent 70%),
+    linear-gradient(100deg, #f0f8ff 0%, #e6f3fe 50%, #d9edfd 100%) !important;
+  box-shadow: 0 10px 30px rgba(2, 132, 199, 0.07) !important;
+}
+.products-page .products-title-icon {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 16px !important;
+  border: none !important;
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px rgba(2, 132, 199, 0.3) !important;
+}
+.products-page .products-title-icon svg { color: #ffffff !important; }
+.products-page .products-title { font-size: 1.75rem !important; letter-spacing: -0.02em !important; color: var(--sg-ink) !important; }
+.products-page .products-description { color: #334155 !important; font-size: 0.95rem !important; }
+.supplies-printer-art { flex: none; width: 210px; height: auto; margin: -0.6rem 0 -0.9rem; }
+@media (max-width: 1000px) { .supplies-printer-art { display: none; } }
+
+/* ---------- tabs ---------- */
+.products-page .products-nav-tabs { border-bottom: 1px solid var(--sg-line) !important; margin-bottom: 1.1rem !important; }
+.products-page .products-tab-btn { color: var(--sg-ink-2) !important; font-weight: 600 !important; }
+.products-page .products-tab-btn.active { color: var(--sg-blue) !important; border-bottom-color: var(--sg-blue) !important; }
+
+/* ---------- search and filters ---------- */
+.products-page .products-search-box {
+  height: 50px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--sg-line) !important;
+  background: #ffffff !important;
+  box-shadow: var(--sg-shadow) !important;
+}
+.products-page .products-cat-btn {
+  border-radius: 999px !important;
+  border: 1px solid var(--sg-line) !important;
+  background: #ffffff !important;
+  color: var(--sg-ink) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.products-page .products-cat-btn:hover { border-color: #bae6fd !important; background: #f8fbff !important; }
+.products-page .products-cat-btn.active {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 60%, #0369a1 100%) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25) !important;
+}
+
+/* ---------- product cards (desktop) ---------- */
+@media (min-width: 1200px) {
+  .products-page .products-desktop-layout .products-cards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 18px !important; }
+}
+.products-page .products-desktop-layout .product-card {
+  padding: 14px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--sg-line) !important;
+  background: #ffffff !important;
+  box-shadow: var(--sg-shadow) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease !important;
+}
+.products-page .products-desktop-layout .product-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: #bae6fd !important;
+  box-shadow: 0 18px 36px -20px rgba(2, 132, 199, 0.4) !important;
+}
+.products-page .products-desktop-layout .product-image-box {
+  height: auto !important;
+  aspect-ratio: 4 / 3;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg, #f4f8fc 0%, #eef4fa 100%) !important;
+  overflow: hidden;
+}
+.products-page .products-desktop-layout .product-image-box img { mix-blend-mode: multiply; padding: 10px !important; }
+.products-page .products-desktop-layout .product-image-box.placeholder { color: #94a3b8 !important; }
+.products-page .product-category-tag {
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  background: #f0f9ff !important;
+  border: 1px solid #e0f2fe !important;
+  color: #0369a1 !important;
+  font-size: 0.66rem !important;
+  letter-spacing: 0.08em !important;
+}
+.products-page .products-desktop-layout .product-card-title {
+  font-size: 1rem !important;
+  line-height: 1.3 !important;
+  color: var(--sg-ink) !important;
+  min-height: 2.6em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.products-page .products-desktop-layout .product-card-desc {
+  color: var(--sg-ink-2) !important;
+  font-size: 0.84rem !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.products-page .product-buy-now-btn,
+.products-page .product-mobile-buy-btn {
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 55%, #0369a1 100%) !important;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22) !important;
+}
+.products-page .product-buy-now-btn:hover,
+.products-page .product-mobile-buy-btn:hover { filter: brightness(0.96); }
+
+/* "Printer compatibility & specs": one icon colour */
+.products-page .feature-item-icon,
+.products-page .feature-item-icon.green,
+.products-page .feature-item-icon.blue {
+  background: linear-gradient(145deg, #e0f2fe 0%, #f0f9ff 100%) !important;
+  color: var(--sg-blue) !important;
+}
+.products-page .feature-item-card { border-radius: 20px !important; border-color: var(--sg-line) !important; box-shadow: var(--sg-shadow) !important; }
+
+/* ---------- phones: two products in a row, short cards ---------- */
+@media (max-width: 768px) {
+  .products-page .products-hero-card {
+    border-radius: 18px !important;
+    border: 1px solid #d4ebfb !important;
+    background:
+      radial-gradient(260px 140px at 100% 0%, rgba(186, 230, 253, 0.55), transparent 70%),
+      linear-gradient(180deg, #ffffff 0%, #f0f8ff 100%) !important;
+    box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05), 0 18px 36px -24px rgba(2, 132, 199, 0.4) !important;
+  }
+  .products-page .products-hero-icon-box {
+    background: linear-gradient(135deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%) !important;
+    border: none !important;
+    box-shadow: 0 8px 18px rgba(2, 132, 199, 0.28) !important;
+  }
+  .products-page .products-hero-icon { color: #ffffff !important; }
+  .products-page .products-mobile-layout .products-cards-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .products-page .products-mobile-layout .product-card {
+    display: flex !important;
+    flex-direction: column !important;
+    border-radius: 16px !important;
+    border: 1px solid var(--sg-line) !important;
+    box-shadow: var(--sg-shadow) !important;
+  }
+  .products-page .product-mobile-img-box {
+    height: auto !important;
+    aspect-ratio: 1 / 1;
+    padding: 8px !important;
+    background: linear-gradient(180deg, #f4f8fc 0%, #eef4fa 100%) !important;
+    border: 0 !important;
+  }
+  .products-page .product-mobile-img { width: 100% !important; height: 100% !important; object-fit: contain !important; mix-blend-mode: multiply; border-radius: 10px; }
+  .products-page .product-mobile-info-col { flex: 1; display: flex !important; flex-direction: column !important; gap: 6px !important; padding: 10px !important; }
+  .products-page .product-cat-pill-tag {
+    padding: 2px 7px !important;
+    font-size: 0.6rem !important;
+    border-radius: 999px !important;
+    background: #f0f9ff !important;
+    color: #0369a1 !important;
+  }
+  .products-page .product-heart-btn { width: 28px !important; height: 28px !important; min-height: 0 !important; }
+  .products-page .product-heart-btn svg { width: 15px; height: 15px; }
+  .products-page .product-mobile-title {
+    margin: 0 !important;
+    font-size: 0.84rem !important;
+    line-height: 1.3 !important;
+    min-height: 2.6em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .products-page .product-mobile-desc,
+  .products-page .product-mobile-meta-row { display: none !important; }
+  .products-page .product-mobile-buy-btn { margin-top: auto !important; height: 38px !important; min-height: 0 !important; font-size: 0.82rem !important; }
+}

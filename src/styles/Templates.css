@@ -1,0 +1,207 @@
+/* =====================================================================================================================
+   Templates page redesign. One theme colour (BillQT blue), calm and compact: a short banner with a drawn receipt pair,
+   search and filters in one row, template cards where the receipt preview is the main thing. Every rule starts at
+   .templates-page-root (the old rules in App.css use !important, so these do too where needed).
+   ===================================================================================================================== */
+.templates-page-root {
+  --tp-ink: #0c1f41;
+  --tp-ink-2: #475569;
+  --tp-line: #e4ecf4;
+  --tp-blue: #0284c7;
+  --tp-shadow: 0 1px 2px rgba(12, 31, 65, 0.04), 0 10px 28px rgba(2, 132, 199, 0.06);
+}
+
+/* ---------- banner ---------- */
+.templates-page-root .templates-hero-banner {
+  position: relative;
+  overflow: hidden;
+  padding: 1.6rem 1.9rem !important;
+  border-radius: 22px !important;
+  border: 1px solid #d4ebfb !important;
+  background:
+    radial-gradient(520px 220px at 0% 0%, rgba(255, 255, 255, 0.9), transparent 70%),
+    linear-gradient(100deg, #f0f8ff 0%, #e6f3fe 50%, #d9edfd 100%) !important;
+  box-shadow: 0 10px 30px rgba(2, 132, 199, 0.07) !important;
+  min-height: 0 !important;
+}
+.templates-page-root .templates-hero-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 0.8fr) !important;
+  align-items: center !important;
+  gap: 1.5rem !important;
+}
+.templates-page-root .templates-eyebrow {
+  display: inline-flex;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e0f2fe;
+  color: var(--tp-blue) !important;
+  font-size: 0.7rem !important;
+  letter-spacing: 0.12em !important;
+  margin-bottom: 0.6rem;
+  width: fit-content !important;
+  align-self: flex-start;
+}
+.templates-page-root .templates-hero-heading {
+  font-size: 2rem !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--tp-ink) !important;
+  margin: 0 0 0.5rem !important;
+}
+.templates-page-root .templates-hero-accent { color: var(--tp-blue) !important; }
+.templates-page-root .templates-hero-subtext { color: var(--tp-ink-2) !important; font-size: 0.95rem !important; margin: 0 !important; max-width: 46ch; }
+.templates-page-root .templates-hero-center-art {
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.templates-receipt-art { display: block; width: 240px; height: auto; }
+
+/* the three qualities: small white chips with blue icons, stacked */
+.templates-page-root .templates-hero-badges-col { display: flex !important; flex-direction: column !important; gap: 0.6rem !important; align-items: stretch !important; }
+.templates-page-root .hero-feature-badge-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 0.7rem !important;
+  padding: 0.6rem 0.9rem !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid #e0f2fe !important;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.06) !important;
+  min-height: 0 !important;
+}
+.templates-page-root .feature-icon-circle,
+.templates-page-root .feat-circle-green,
+.templates-page-root .feat-circle-purple,
+.templates-page-root .feat-circle-blue {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(145deg, #e0f2fe 0%, #f0f9ff 100%) !important;
+  color: var(--tp-blue) !important;
+  box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.12) !important;
+}
+.templates-page-root .feature-badge-label { font-size: 0.9rem !important; font-weight: 700 !important; color: var(--tp-ink) !important; }
+
+/* ---------- search and filters ---------- */
+.templates-page-root .templates-search-bar {
+  height: 52px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--tp-line) !important;
+  background: #ffffff !important;
+  box-shadow: var(--tp-shadow) !important;
+}
+.templates-page-root .templates-filter-pill {
+  border-radius: 999px !important;
+  border: 1px solid var(--tp-line) !important;
+  background: #ffffff !important;
+  color: var(--tp-ink) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.templates-page-root .templates-filter-pill:hover { border-color: #bae6fd !important; background: #f8fbff !important; }
+.templates-page-root .templates-filter-pill.pill-active {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 60%, #0369a1 100%) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25) !important;
+}
+
+/* ---------- template cards ---------- */
+.templates-page-root .template-showcase-card {
+  border-radius: 20px !important;
+  border: 1px solid var(--tp-line) !important;
+  background: #ffffff !important;
+  box-shadow: var(--tp-shadow) !important;
+  padding: 1.25rem !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.templates-page-root .template-showcase-card:hover {
+  transform: translateY(-2px);
+  border-color: #bae6fd !important;
+  box-shadow: 0 16px 34px -18px rgba(2, 132, 199, 0.35) !important;
+}
+.templates-page-root .card-top-bar { display: none !important; }
+.templates-page-root .template-badge { border-radius: 999px !important; letter-spacing: 0.06em; }
+.templates-page-root .template-default-badge {
+  background: #f0f9ff !important;
+  color: #0369a1 !important;
+  border: 1px solid #bae6fd !important;
+}
+.templates-page-root .template-paper-tag { background: #f8fafc !important; border: 1px solid var(--tp-line) !important; color: var(--tp-ink-2) !important; }
+.templates-page-root .template-showcase-card h3 { color: var(--tp-ink) !important; letter-spacing: -0.01em; }
+.templates-page-root .template-desc {
+  color: var(--tp-ink-2) !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* the receipt on a quiet stage */
+.templates-page-root .template-receipt-preview {
+  height: 170px !important;
+  min-height: 170px !important;
+  max-height: 170px !important;
+  padding: 0.9rem 0.75rem 0 !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(180deg, #eef4fa 0%, #f6f9fc 100%) !important;
+}
+.templates-page-root .template-receipt-preview:hover { background: linear-gradient(180deg, #e6f1fb 0%, #f2f8fd 100%) !important; }
+.templates-page-root .template-receipt-preview > * { box-shadow: 0 10px 24px rgba(12, 31, 65, 0.12); }
+/* what it includes: two short columns, no box */
+.templates-page-root .template-features-box {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0.35rem !important;
+  padding: 0.25rem 0 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.templates-page-root .template-feat-item { font-size: 0.8rem !important; color: var(--tp-ink-2) !important; align-items: flex-start !important; }
+.templates-page-root .template-feat-item svg { width: 14px; height: 14px; margin-top: 2px; color: var(--tp-blue) !important; }
+.templates-page-root .template-preview-btn {
+  border-radius: 12px !important;
+  border: 1px solid var(--tp-line) !important;
+  background: #ffffff !important;
+  color: var(--tp-ink) !important;
+}
+.templates-page-root .template-preview-btn:hover { border-color: #bae6fd !important; background: #f8fbff !important; }
+.templates-page-root .template-use-btn {
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 55%, #0369a1 100%) !important;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22) !important;
+}
+
+/* ---------- tablets: the drawing goes, the qualities line up under the text ---------- */
+@media (max-width: 1100px) {
+  .templates-page-root .templates-hero-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 1rem !important; }
+  .templates-page-root .templates-hero-center-art { display: none !important; }
+  .templates-page-root .templates-hero-badges-col { flex-direction: row !important; flex-wrap: wrap !important; }
+}
+
+/* ---------- phones: a short banner, cards without the feature list ---------- */
+@media (max-width: 640px) {
+  .templates-page-root .templates-hero-banner { padding: 1.1rem 1rem !important; border-radius: 18px !important; }
+  .templates-page-root .templates-eyebrow { font-size: 0.64rem !important; margin-bottom: 0.4rem; }
+  .templates-page-root .templates-hero-heading { font-size: 1.45rem !important; }
+  .templates-page-root .templates-hero-subtext { font-size: 0.84rem !important; }
+  .templates-page-root .templates-hero-badges-col {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.45rem !important;
+  }
+  .templates-page-root .hero-feature-badge-card { flex-direction: column !important; gap: 0.35rem !important; padding: 0.55rem 0.3rem !important; text-align: center; }
+  .templates-page-root .feature-badge-label { font-size: 0.72rem !important; }
+  .templates-page-root .feature-icon-circle { width: 28px !important; height: 28px !important; }
+  .templates-page-root .templates-search-bar { height: 46px !important; border-radius: 14px !important; }
+  .templates-page-root .template-showcase-card { padding: 1rem !important; border-radius: 18px !important; }
+  .templates-page-root .template-features-box { display: none !important; }
+  .templates-page-root .template-receipt-preview { height: 150px !important; min-height: 150px !important; max-height: 150px !important; }
+}

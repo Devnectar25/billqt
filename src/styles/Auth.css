@@ -1939,3 +1939,122 @@
     flex: 1 1 auto !important;
   }
 }
+
+/* sign-up category picker: a search box at the top of the list, staying in view while the list scrolls */
+.auth-overlay .auth-dd-menu .auth-dd-search,
+.auth-dd-search {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px -6px 6px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid #e8eef5;
+  color: #94a3b8;
+}
+.auth-dd-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  height: auto !important;
+  font: inherit;
+  font-size: 0.92rem;
+  color: #0c1f41;
+}
+.auth-dd-empty { padding: 14px 12px; font-size: 0.86rem; color: #64748b; text-align: center; }
+
+/* ---- sign-up category picker, compact: a search field, then each main category's shop types as two-column tiles ---- */
+.auth-overlay .auth-dd.open { z-index: 60 !important; }
+.auth-overlay .auth-dd-menu {
+  z-index: 60 !important;
+  max-height: min(380px, 56vh) !important;
+  padding: 0 8px 8px !important;
+}
+.auth-overlay .auth-dd-menu .auth-dd-search,
+.auth-overlay .auth-dd-search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: block;
+  margin: 0 -8px 4px;
+  padding: 10px 10px 8px;
+  background: #ffffff;
+  border-bottom: 1px solid #eef2f7;
+}
+.auth-overlay .auth-dd-search-box {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0 !important;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #94a3b8;
+  cursor: text;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.auth-overlay .auth-dd-search-box:focus-within {
+  border-color: #38bdf8;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+  color: #0284c7;
+}
+.auth-overlay .auth-form .auth-dd-search-box input,
+.auth-overlay .auth-form .auth-dd-search-box input:hover,
+.auth-overlay .auth-form .auth-dd-search-box input:focus {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  font-size: 0.9rem !important;
+  color: #0c1f41 !important;
+  text-align: left !important;
+}
+.auth-overlay .auth-dd-search-box svg { flex: 0 0 auto; }
+.auth-overlay .auth-dd-group + .auth-dd-group { margin-top: 6px; padding-top: 2px; border-top: 1px solid #f1f5f9; }
+.auth-overlay .auth-dd-group-label { padding: 8px 6px 6px !important; color: #64748b !important; }
+.auth-overlay .auth-dd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.auth-overlay .auth-form .auth-dd-option {
+  min-height: 44px !important;
+  gap: 0.55rem !important;
+  padding: 6px 10px 6px 7px !important;
+  border: 1px solid #edf1f6 !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+}
+.auth-overlay .auth-form .auth-dd-option.active { background: #f0f9ff !important; border-color: #bae6fd !important; }
+.auth-overlay .auth-form .auth-dd-option.selected { background: #e0f2fe !important; border-color: #38bdf8 !important; }
+.auth-overlay .auth-dd-option .auth-dd-ico { width: 30px; height: 30px; border-radius: 8px; }
+.auth-overlay .auth-dd-option .auth-dd-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 380px) {
+  .auth-overlay .auth-dd-grid { grid-template-columns: 1fr; }
+}

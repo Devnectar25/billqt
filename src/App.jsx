@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, useRef, lazy, Suspense } from "react"
+import { applyRoomLabels, isRoomShop } from "./lib/roomLabels"
 import { scrollPageToTop } from "./lib/scrollTop"
 import { App as CapApp } from "@capacitor/app"
 import Swal from "sweetalert2"
@@ -337,6 +338,8 @@ function AppContent() {
   const [showFreeRewardExpiredModal, setShowFreeRewardExpiredModal] = useState(false)
   const [cachedShop, setCachedShop] = useState(() => getCachedData("/shop") || {})
   const isHotel = isHotelRestaurant(cachedShop)
+  // a hotel bills rooms with the table system: its table words read as room words
+  useEffect(() => { applyRoomLabels(isRoomShop(cachedShop)) }, [cachedShop?.business_type])
   const hasKhata = hasKhataBook(cachedShop)
 
   const applyShopContext = (shopData) => {

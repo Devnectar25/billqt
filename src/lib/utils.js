@@ -617,8 +617,10 @@ const performFetch = async (cleanPath, options = {}) => {
         sessionStorage.setItem(`slipzo_cache_${cacheKey}`, JSON.stringify(cacheItem))
       } catch (e) { }
 
-      // When background revalidation for /menu finishes, broadcast so active views refresh immediately
-      if (options.isRevalidation && cleanPath.startsWith('/menu') && Array.isArray(data)) {
+      // When background revalidation for /menu finishes, broadcast so active views refresh immediately.
+      // Only the shop's own menu (/menu, /menu?business_type=...): other lists under /menu (the catalog of products
+      // to add, a product's stock history) are not the menu, and New Bill showed the whole catalog for a moment.
+      if (options.isRevalidation && cleanPath.split('?')[0] === '/menu' && Array.isArray(data)) {
         try {
           const uKey = getCurrentUserKey()
           localStorage.setItem(`slipzo_menu_items_${uKey}`, JSON.stringify(data))

@@ -13,6 +13,7 @@ import { appSpeechLanguage } from "../hooks/useSpeechInput"
 import { useToast } from "./common/Toast"
 import Swal from "sweetalert2"
 import { ButtonLoader } from "./common/Skeleton"
+import "../styles/Supplies.css"
 
 const DEFAULT_HARDWARE_PRODUCTS = [
   {
@@ -148,6 +149,30 @@ export const getProductImage = (product) => {
     }
   }
   return null
+}
+
+/* A drawn receipt printer with a roll for the page banner (decoration only, BillQT blues) */
+function PrinterArt() {
+  return (
+    <svg className="supplies-printer-art" viewBox="0 0 240 150" aria-hidden="true" focusable="false">
+      <ellipse cx="120" cy="140" rx="92" ry="7" fill="#0284c7" opacity="0.12" />
+      <path d="M92 10h56v58H92z" fill="#ffffff" stroke="#bae6fd" strokeWidth="2" />
+      {[22, 32, 42].map((y) => <rect key={y} x="102" y={y} width={y === 42 ? 22 : 36} height="4" rx="2" fill={y === 22 ? "#0284c7" : "#bae6fd"} />)}
+      <rect x="56" y="54" width="128" height="76" rx="16" fill="#0c4a6e" />
+      <rect x="56" y="54" width="128" height="22" rx="11" fill="#0369a1" />
+      <rect x="80" y="62" width="80" height="6" rx="3" fill="#082f49" />
+      <rect x="72" y="92" width="96" height="26" rx="8" fill="#075985" />
+      <circle cx="156" cy="105" r="5" fill="#38bdf8" />
+      <rect x="82" y="101" width="40" height="5" rx="2.5" fill="#0ea5e9" opacity="0.6" />
+      <g transform="translate(192 92)">
+        <circle r="20" fill="#ffffff" stroke="#bae6fd" strokeWidth="2" />
+        <circle r="8" fill="#e0f2fe" stroke="#7dd3fc" strokeWidth="2" />
+        <path d="M0 20h22v18H0z" fill="#ffffff" stroke="#bae6fd" strokeWidth="2" />
+      </g>
+      <path d="M36 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#38bdf8" />
+      <path d="M206 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#7dd3fc" />
+    </svg>
+  )
 }
 
 export function Products({ setView, requireAuth, user }) {
@@ -596,6 +621,7 @@ export function Products({ setView, requireAuth, user }) {
               {t("products.storeSubtitle", "Buy thermal receipt printers, paper rolls & accessories, or add custom products for billing.")}
             </p>
           </div>
+          <PrinterArt />
         </div>
 
         {/* 2. Navigation Tabs */}
