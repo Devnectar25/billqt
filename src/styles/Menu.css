@@ -4059,3 +4059,48 @@ body:has(.add-menu-modal-backdrop) .shell-main {
   .menu-group-select-wrap { display: block; }
   .menu-group-select-wrap .nb-group-select { margin: 0 0 8px; }
 }
+
+/* Compact header (desktop): title, search and the two buttons in one row; no tag, no decorative shapes */
+.desktop-menu-layout .menu-header-bar {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.85rem 0.75rem 1.25rem;
+  margin-bottom: 1rem;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #f0f8ff 0%, #e8f4fe 60%, #ddeffd 100%);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.06);
+}
+.desktop-menu-layout .menu-header-bar::before,
+.desktop-menu-layout .menu-header-bar::after { display: none; }
+.desktop-menu-layout .menu-header-bar .menu-eyebrow { display: none; }
+.desktop-menu-layout .menu-header-titles { flex: 0 0 auto; min-width: 0; }
+.desktop-menu-layout .menu-header-titles .menu-main-title { font-size: 1.3rem; margin: 0; line-height: 1.2; }
+.desktop-menu-layout .menu-header-titles .menu-sub-title { font-size: 0.8rem; margin-top: 0.1rem; white-space: nowrap; }
+.desktop-menu-layout .menu-header-bar > .menu-search-wrapper {
+  flex: 1 1 auto;
+  min-width: 220px;
+  height: 42px;
+  margin: 0;
+  border-color: #d4ebfb;
+  border-radius: 12px;
+}
+.desktop-menu-layout .menu-header-actions { flex: 0 0 auto; flex-wrap: nowrap; }
+.desktop-menu-layout .menu-header-actions .menu-primary-btn,
+.desktop-menu-layout .menu-header-actions .menu-secondary-btn {
+  height: 42px;
+  padding: 0 1rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+.desktop-menu-layout .menu-header-actions .menu-primary-btn { box-shadow: 0 6px 14px rgba(2, 132, 199, 0.24); }
+/* narrower desktops: the search drops to its own line inside the header */
+@media (max-width: 1180px) {
+  .desktop-menu-layout .menu-header-bar { flex-wrap: wrap; row-gap: 0.65rem; }
+  .desktop-menu-layout .menu-header-titles { flex: 1 1 auto; }
+  .desktop-menu-layout .menu-header-bar > .menu-search-wrapper { order: 3; flex-basis: 100%; }
+}
+/* less empty space above the header */
+@media screen and (min-width: 769px) {
+  .app-shell .main-content-scroll > .menu-page-container { padding-top: 0.25rem; }
+}

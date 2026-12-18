@@ -3844,3 +3844,44 @@
   padding: 6px !important;
   background: #ffffff;
 }
+
+/* Phones: "N items • ₹total | View Bill" above the bottom navigation; jumps to the Bill Summary (Bill.jsx).
+   Same look as the room / table order bar. */
+.nb-mobile-bill-bar { display: none; }
+@media (max-width: 767px) {
+  .nb-mobile-bill-bar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(74px + var(--app-safe-bottom, 0px));
+    z-index: 99;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem;
+    border: none;
+    border-radius: 14px;
+    background: #0284c7;
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(2, 132, 199, 0.4);
+    animation: nbBillBarIn 0.2s ease;
+  }
+  .nb-mobile-bill-count { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nb-mobile-bill-go { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.4rem; }
+  /* View Bill lands just below the app's top bar, not under it */
+  .nb-right-col .nb-summary-card { scroll-margin-top: 84px; }
+  /* the bar must not cover the last row of products */
+  .main-content-scroll:has(.new-bill-flow-container) { padding-bottom: calc(146px + var(--app-safe-bottom, 0px)) !important; }
+}
+/* a popup is open: the bar steps aside, like the bottom navigation */
+body:has(.modal-backdrop) .nb-mobile-bill-bar,
+body:has(.menu-modal-backdrop) .nb-mobile-bill-bar,
+body:has(.print-modal-backdrop) .nb-mobile-bill-bar,
+body:has(.add-menu-modal-backdrop) .nb-mobile-bill-bar { display: none; }
+@keyframes nbBillBarIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nb-mobile-bill-bar { animation: none; } }

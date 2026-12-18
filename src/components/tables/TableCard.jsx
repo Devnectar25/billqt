@@ -1,4 +1,4 @@
-import { ShoppingBag, BedDouble, Utensils, ConciergeBell } from "lucide-react"
+import { ShoppingBag, BedDouble, Utensils, ConciergeBell, Clock, Sparkles } from "lucide-react"
 import { money, saneAmount, getTableDisplayName } from "../../lib/utils"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../../lib/translator"
@@ -7,7 +7,8 @@ import { useDbTranslation } from "../../lib/translator"
  * TableCard Component
  * Displays individual restaurant dining table status, active items count, and order subtotal.
  */
-export function TableCard({ table, onSelectTable, isOpening = false, asRoom = false }) {
+// pending: { total, count } when a printed bill of this room or table is not paid yet ("Not collected yet" after printing)
+export function TableCard({ table, onSelectTable, isOpening = false, asRoom = false, pending = null }) {
   const { t } = useTranslation()
   const { formatNum } = useDbTranslation()
 
@@ -36,6 +37,11 @@ export function TableCard({ table, onSelectTable, isOpening = false, asRoom = fa
   const totalAmount = saneAmount(table.total_amount) || computedTotal
 
   const name = getTableDisplayName(table, t, formatNum)
+  // used and not cleaned yet: not ready for the next guest
+  const notReady = Boolean(table.needs_cleaning) && !isOccupied
+  const since = table.cleaning_since
+    ? new Date(table.cleaning_since).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    : ""
 
   // Hotel: a room card. Vacant rooms show what can go on the room's bill (food, services); an occupied room shows its
   // running bill. Same colours as the tables: white with a blue edge when free, blue when occupied.
@@ -44,7 +50,7 @@ export function TableCard({ table, onSelectTable, isOpening = false, asRoom = fa
     return (
       <button
         type="button"
-        className={`rm-card ${isOccupied ? "busy" : "free"}${isOpening ? " opening" : ""}`}
+        className={`rm-card ${isOccupied ? "busy" : "free"}${pending && !isOccupied ? " pending" : notReady ? " not-ready" : ""}${isOpening ? " opening" : ""}`}
         onClick={() => onSelectTable(table)}
         data-testid={`table-card-${table.table_number}`}
         title={isOccupied ? t("tables.viewOrder", "View Bill") : t("tables.openTable", "Open Table")}
@@ -52,11 +58,21 @@ export function TableCard({ table, onSelectTable, isOpening = false, asRoom = fa
         <span className="rm-head">
           <span className="rm-icon" aria-hidden="true"><BedDouble size={18} /></span>
           <span className="rm-status"><i className="rm-dot" aria-hidden="true" />
-            {isOccupied ? t("tables.roomOccupied", "Occupied") : t("tables.roomVacant", "Vacant")}
+            {isOccupied ? t("tables.roomOccupied", "Occupied") : pending ? t("common.pending", "Pending") : notReady ? t("tables.notReady", "Not ready") : t("tables.roomVacant", "Vacant")}
           </span>
         </span>
         <span className="rm-name">{name}</span>
-        {isOccupied ? (
+        {pending && !isOccupied ? (
+          <span className="rm-bill">
+            <span className="rm-amount">{money(pending.total)}</span>
+            <span className="rm-items"><Clock size={12} aria-hidden="true" />{t("payPrompt.due", "due")}</span>
+          </span>
+        ) : notReady ? (
+          <span className="rm-clean">
+            <Sparkles size={13} aria-hidden="true" />
+            {since ? t("tables.cleaningSince", "Needs cleaning · since {{time}}", { time: since }) : t("tables.needsCleaning", "Needs cleaning")}
+          </span>
+        ) : isOccupied ? (
           <span className="rm-bill">
             <span className="rm-amount">{money(totalAmount)}</span>
             <span className="rm-items"><ShoppingBag size={12} aria-hidden="true" />{itemsText}</span>
@@ -76,7 +92,7 @@ export function TableCard({ table, onSelectTable, isOpening = false, asRoom = fa
   return (
     <button
       type="button"
-      className={`fp-table ${isOccupied ? "busy" : "free"} round${isOpening ? " opening" : ""}`}
+      className={`fp-table ${isOccupied ? "busy" : "free"}${pending && !isOccupied ? " pending" : notReady ? " not-ready" : ""} round${isOpening ? " opening" : ""}`}
       onClick={() => onSelectTable(table)}
       data-testid={`table-card-${table.table_number}`}
       title={isOccupied ? t("tables.viewOrder", "View Bill") : t("tables.openTable", "Open Table")}
@@ -91,7 +107,11 @@ export function TableCard({ table, onSelectTable, isOpening = false, asRoom = fa
         <span className="fp-name">{name}</span>
         {isOccupied
           ? <span className="fp-amount">{money(totalAmount)}</span>
-          : <span className="fp-free"><i className="fp-dot" aria-hidden="true" />{t("tables.available", "Available")}</span>}
+          : pending
+            ? <span className="fp-amount">{money(pending.total)}</span>
+            : notReady
+              ? <span className="fp-free fp-notready"><Sparkles size={11} aria-hidden="true" />{t("tables.notReady", "Not ready")}</span>
+              : <span className="fp-free"><i className="fp-dot" aria-hidden="true" />{t("tables.available", "Available")}</span>}
       </span>
       {isOccupied && (
         <span className="fp-meta">

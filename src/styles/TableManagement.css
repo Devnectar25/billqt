@@ -1354,6 +1354,8 @@
   justify-content: center;
   z-index: 10000;
   padding: 1rem;
+  overscroll-behavior: contain;
+  touch-action: none;
   animation: fadeIn 0.2s ease;
 }
 
@@ -1364,6 +1366,8 @@
   width: 100%;
   max-width: 480px;
   overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -2572,4 +2576,358 @@ button.tbl-tile:hover:not(:disabled) svg:last-child { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rm-card { transition: none; }
+}
+
+/* ============================================
+   Payment pending: a printed bill of this room or table was not paid yet ("Not collected yet" after printing).
+   Theme blue only: a light-blue tinted card with a deep blue edge (vacant is white, occupied is solid blue), and a
+   solid blue Collect button under the card (TableManagement.jsx).
+   ============================================ */
+.rm-card.pending {
+  background: linear-gradient(145deg, #f0f9ff 0%, #e0f2fe 100%);
+  border-color: #7dd3fc;
+  border-left-color: #0369a1;
+  box-shadow: 0 8px 20px -12px rgba(3, 105, 161, 0.4);
+}
+.rm-card.pending:hover { border-color: #38bdf8; border-left-color: #075985; box-shadow: 0 12px 24px -12px rgba(3, 105, 161, 0.45); }
+.rm-card.pending .rm-icon { background: #ffffff; color: #0369a1; }
+.rm-card.pending .rm-status { background: #ffffff; color: #0369a1; border: 1px dashed #7dd3fc; }
+.rm-card.pending .rm-dot { background: #0369a1; }
+.rm-card.pending .rm-amount { color: #075985; }
+.rm-card.pending .rm-items { color: #0369a1; }
+
+.fp-table.pending .fp-top { background: #e0f2fe !important; border-color: #0369a1 !important; border-style: dashed !important; }
+.fp-table.pending .fp-name, .fp-table.pending .fp-amount { color: #075985 !important; }
+.fp-table.pending .fp-chair { background: #bae6fd !important; border-color: #0369a1 !important; }
+
+.tbl-pending-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tbl-pending-wrap > .rm-card, .tbl-pending-wrap > .fp-table { width: 100%; }
+.tbl-pending-wrap.table { align-items: center; }
+.tbl-collect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: none;
+  background: #0284c7;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -8px rgba(2, 132, 199, 0.6);
+}
+.tbl-collect:hover { background: #0369a1; }
+.tbl-pending-wrap.table .tbl-collect { width: auto; padding: 0 14px; }
+
+/* ============================================
+   Not ready: the room or table was used (its bill printed) and is waiting to be cleaned. Quiet grey with a dashed
+   edge, so it reads as "not available" without a new colour; "Cleaned, mark ready" under the card (TableManagement.jsx).
+   ============================================ */
+.rm-card.not-ready {
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-left: 4px solid #94a3b8;
+  box-shadow: none;
+}
+.rm-card.not-ready:hover { border-color: #94a3b8; border-left-color: #64748b; box-shadow: 0 10px 20px -14px rgba(15, 23, 42, 0.3); }
+.rm-card.not-ready .rm-icon { background: #e2e8f0; color: #475569; }
+.rm-card.not-ready .rm-status { background: #e2e8f0; color: #334155; }
+.rm-card.not-ready .rm-dot { background: #64748b; }
+.rm-card.not-ready .rm-name { color: #334155; }
+.rm-clean { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: auto; font-size: 0.74rem; font-weight: 600; color: #475569; }
+.rm-clean svg { color: #0284c7; flex: none; }
+
+.fp-table.not-ready .fp-top { background: #f1f5f9 !important; border-color: #94a3b8 !important; border-style: dashed !important; }
+.fp-table.not-ready .fp-name { color: #334155 !important; }
+.fp-table.not-ready .fp-chair { background: #e2e8f0 !important; border-color: #94a3b8 !important; }
+.fp-notready { color: #475569 !important; display: inline-flex; align-items: center; gap: 4px; }
+
+.tbl-ready {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1.5px solid #0284c7;
+  background: #ffffff;
+  color: #0369a1;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tbl-ready:hover:not(:disabled) { background: #f0f9ff; }
+.tbl-ready:disabled { opacity: 0.7; cursor: default; }
+.tbl-pending-wrap.table .tbl-ready { width: auto; padding: 0 14px; }
+
+/* add rooms / tables: at the end of the filter row (the page banner with its + button was removed) */
+.tables-add-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: none;
+  background: #0284c7;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -8px rgba(2, 132, 199, 0.6);
+  transition: background 0.15s ease;
+}
+.tables-add-btn:hover { background: #0369a1; }
+@media (max-width: 640px) {
+  .tables-add-btn { width: 100%; justify-content: center; margin-left: 0; height: 44px; }
+}
+
+/* ============ Phones: added items sheet over the menu, with View Bill ============ */
+.tb-items-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+  animation: tbItemsFade 0.18s ease;
+}
+
+.tb-items-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 82vh;
+  max-height: 82dvh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 20px 20px 0 0;
+  padding: 0.5rem 1rem calc(1rem + var(--app-safe-bottom, 0px));
+  box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.18);
+  animation: tbItemsUp 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tb-items-sheet > * { flex-shrink: 0; }
+
+.tb-items-grab {
+  width: 40px;
+  height: 4px;
+  margin: 0.15rem auto 0.6rem;
+  border-radius: 99px;
+  background: #cbd5e1;
+}
+
+.tb-items-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.tb-items-title { min-width: 0; }
+.tb-items-title h4 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+.tb-items-title span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.tb-items-close {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #475569;
+  cursor: pointer;
+}
+
+.tb-items-sheet > .tb-items-list {
+  flex: 1 1 auto;
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 0;
+}
+
+.tb-items-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+.tb-items-row:last-child { border-bottom: none; }
+.tb-items-row .tb-order-thumb { flex-shrink: 0; }
+
+.tb-items-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tb-items-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tb-items-rate {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.tb-items-qty {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  background: #0284c7;
+  color: #ffffff;
+}
+.tb-items-qty button {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.tb-items-qty span {
+  min-width: 20px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.tb-items-amt {
+  flex-shrink: 0;
+  min-width: 76px;
+  text-align: right;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.tb-items-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0 0.8rem;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #334155;
+}
+.tb-items-total strong {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0369a1;
+}
+
+.tb-items-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+.tb-items-save,
+.tb-items-bill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 48px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tb-items-save {
+  flex: 0 0 auto;
+  padding: 0 1rem;
+  border: 1.5px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+}
+.tb-items-save:disabled { opacity: 0.6; }
+.tb-items-bill {
+  flex: 1;
+  border: none;
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.32);
+}
+
+/* the sheet is open: the bar under it steps aside */
+body:has(.tb-items-backdrop) .tb-order-bar { display: none; }
+
+@keyframes tbItemsFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tbItemsUp { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tb-items-backdrop, .tb-items-sheet { animation: none; }
+}
+
+/* rooms: Collect / Mark ready inside the card, along its bottom edge (the card keeps its own colours) */
+.tbl-actions { display: flex; flex-direction: column; gap: 6px; }
+.tbl-pending-wrap.table .tbl-actions { align-items: center; }
+.tbl-pending-wrap.room { position: relative; gap: 0; height: 100%; container-type: inline-size; container-name: rmwrap; }
+.tbl-pending-wrap.room > .rm-card { flex: 1; min-height: 0; padding-bottom: 3.35rem; }
+.tbl-pending-wrap.room.two > .rm-card { padding-bottom: 5.6rem; }
+.tbl-pending-wrap.room > .rm-card:hover,
+.tbl-pending-wrap.room > .rm-card:active { transform: none; }
+.tbl-pending-wrap.room .tbl-actions {
+  position: absolute;
+  left: calc(1rem + 3px);
+  right: 0.85rem;
+  bottom: 0.8rem;
+}
+.tbl-pending-wrap.room .tbl-actions > button { width: 100%; min-width: 0; min-height: 34px; overflow: hidden; text-overflow: ellipsis; }
+.tbl-pending-wrap.room.busy .tbl-collect { background: #ffffff; color: #0369a1; box-shadow: none; }
+.tbl-pending-wrap.room.busy .tbl-collect:hover { background: #f0f9ff; }
+
+/* a wide card has room for both buttons side by side */
+@container rmwrap (min-width: 290px) {
+  .tbl-pending-wrap.room.two > .rm-card { padding-bottom: 3.35rem; }
+  .tbl-pending-wrap.room.two .tbl-actions { flex-direction: row; }
+  .tbl-pending-wrap.room.two .tbl-actions > button { flex: 1 1 0; width: auto; }
+}
+
+@media (max-width: 640px) {
+  .tbl-pending-wrap.room > .rm-card { padding-bottom: 3.1rem; }
+  .tbl-pending-wrap.room.two > .rm-card { padding-bottom: 5.35rem; }
+  .tbl-pending-wrap.room .tbl-actions { left: calc(0.8rem + 3px); right: 0.7rem; bottom: 0.7rem; }
 }

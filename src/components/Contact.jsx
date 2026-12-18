@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { 
-  ArrowRight, Mail, MessageCircle, Phone, MapPin, Send, 
+  ArrowRight, Mail, MessageCircle, Phone, Send, 
   CheckCircle2, Zap, ShieldCheck, Heart, User, Printer, Store,
   FileText, Smartphone, ChevronDown, ChevronRight, Cookie
 } from "lucide-react"
@@ -98,6 +98,7 @@ export function Contact({ setView, setShowAuth, user }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (loading) return // already sending: no second email
 
     const { isValid, errors } = validateForm()
     if (!isValid) {
@@ -117,7 +118,7 @@ export function Contact({ setView, setShowAuth, user }) {
         body: JSON.stringify(form)
       })
       setSubmitted(true)
-      const successMsg = t("contact.submitSuccessToast", "🎉 Your message has been saved! BillQT support will contact you shortly.")
+      const successMsg = t("contact.submitSuccessToast", "🎉 Your message has been sent! Our team will contact you shortly.")
       if (toast?.success) {
         toast.success(successMsg)
       } else {
@@ -178,19 +179,6 @@ export function Contact({ setView, setShowAuth, user }) {
       actionLink: SUPPORT_WHATSAPP,
       btnClass: "channel-btn-phone",
       chevronColor: "#8b5cf6"
-    },
-    {
-      id: "office",
-      icon: <MapPin size={22} color="#ffffff" />,
-      iconBg: "#0284c7",
-      badge: t("contact.headquarters", "Headquarters"),
-      badgeClass: "badge-office",
-      title: t("contact.officeTitle", "Our Office Location"),
-      description: t("contact.officeDesc", "DevNectar Consultancy, Hinjawadi, Pune, Maharashtra, India."),
-      actionText: t("contact.mapsAction", "Open in Maps"),
-      actionLink: "https://maps.app.goo.gl/gL4PTaGSH4WxWM6i8",
-      btnClass: "channel-btn-office",
-      chevronColor: "#0284c7"
     }
   ]
 
@@ -286,15 +274,15 @@ export function Contact({ setView, setShowAuth, user }) {
         </div>
       </section>
 
-      {/* 4 Contact Method Cards */}
+      {/* 3 Contact Method Cards */}
       <section className="contact-methods-section">
         <div className="contact-methods-grid">
           {contactChannels.map((channel) => (
             <a 
               key={channel.id} 
               href={channel.actionLink}
-              target={channel.id === "whatsapp" || channel.id === "phone" || channel.id === "office" ? "_blank" : undefined}
-              rel={channel.id === "whatsapp" || channel.id === "phone" || channel.id === "office" ? "noopener noreferrer" : undefined}
+              target={channel.id === "whatsapp" || channel.id === "phone" ? "_blank" : undefined}
+              rel={channel.id === "whatsapp" || channel.id === "phone" ? "noopener noreferrer" : undefined}
               className="contact-method-card"
             >
               <div className="method-card-top">

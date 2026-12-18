@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronLeft,
+  ChevronUp,
   ChevronRight,
   Download,
   Utensils,
@@ -37,7 +38,8 @@ import {
   removeCachedData,
   invalidateApiCache,
   resetSingleStoredTable,
-  getTableDisplayName
+  getTableDisplayName,
+  hasKhataBook
 } from "../../lib/utils"
 import { shopUsesGst, shopShowsGstOnBill, itemGstRate, menuItemRate, normalizeGstRate, gstSummary } from "../../lib/gst"
 import { BUILTIN_TEMPLATES } from "../Templates"
@@ -53,6 +55,8 @@ import { matchesItemFuzzy, cleanVoiceQuery } from "../../lib/fuzzySearch"
 import { useShowBarcode } from "../../hooks/useShowBarcode"
 import { playScanSuccessBeep, playScanErrorBeep } from "../../lib/audioFeedback"
 import { useToast } from "../common/Toast"
+import { askPaymentCollected } from "../common/PaymentCollectedPrompt"
+import { KhataPicker } from "../common/KhataPicker"
 import Swal from "sweetalert2"
 import { Spinner } from "../common/Skeleton"
 import "../../styles/NewBillFlow.css"
@@ -69,6 +73,9 @@ import { usePrinter } from "../../hooks/usePrinter"
 import { printerHasDevice, connectPrinter, PrinterError } from "../../lib/printerService"
 import { explainPrinterError } from "../../lib/printerErrors"
 import { PrinterPanel } from "../common/PrinterPanel"
+
+// payment "Khata (pay later)": the bill goes on a regular customer's khata; it is saved with payment mode "Credit"
+const KHATA_PAYMENT = "Khata"
 
 const orderKeyOf = (name) => (name || "").trim().toLowerCase()
 
@@ -170,13 +177,36 @@ export function TableBilling({
   const paymentPickedRef = useRef(false)
   // paymentMode === "Split": part cash, part UPI...; the amounts per mode live here
   const [split, setSplit] = useState(null)
+  // Khata (pay later): the guest / customer settles later on their khata (monthly account)
+  const khataAllowed = hasKhataBook(shopInfo)
+  const [khataCustomer, setKhataCustomer] = useState(null) // { id, name }
+  const [khataPrevAmount, setKhataPrevAmount] = useState(0) // this order is already on that khata with this amount
   useEffect(() => {
-    const allowed = paymentOptions.some((m) => m.id === paymentMode) || (paymentMode === SPLIT_PAYMENT && splitAllowed)
+    const allowed = paymentOptions.some((m) => m.id === paymentMode) || (paymentMode === SPLIT_PAYMENT && splitAllowed) || (paymentMode === KHATA_PAYMENT && khataAllowed)
     if (!allowed || !paymentPickedRef.current) setPaymentMode(shopDefaultPaymentMode(shopInfo))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shopInfo?.payment_modes, shopInfo?.default_payment_mode, splitAllowed])
+  }, [shopInfo?.payment_modes, shopInfo?.default_payment_mode, splitAllowed, khataAllowed])
+  // an order saved earlier on a customer's khata opens with that customer picked
+  useEffect(() => {
+    const billId = table?.editing_bill_id
+    if (!billId || !khataAllowed) return
+    let alive = true
+    call(`/khata/bills/${billId}`)
+      .then((res) => {
+        if (!alive || !res?.customer) return
+        setKhataCustomer({ id: res.customer.id, name: res.customer.name })
+        setKhataPrevAmount(Number(res.entry?.amount) || 0)
+        paymentPickedRef.current = true
+        setPaymentMode(KHATA_PAYMENT)
+      })
+      .catch(() => { })
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table?.editing_bill_id, khataAllowed])
   // "order": pick items, the right side only lists what was added; "bill": the bill summary with payment and print
   const [step, setStep] = useState("order")
+  // phones: the added items open in a sheet over the menu, with View Bill on it
+  const [itemsSheetOpen, setItemsSheetOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [busyAction, setBusyAction] = useState(null) // "save" | "print" while a request is running
   const [printedNumber, setPrintedNumber] = useState("") // real bill number once saved, shown on the receipt being printed
@@ -276,11 +306,21 @@ export function TableBilling({
   }, [paymentMode, split])
 
   // what is saved as the bill's payment mode: "Cash", or for a split "Cash 2000 + UPI 3000"
-  const paymentModeValue = paymentMode === SPLIT_PAYMENT ? splitPaymentMode(split) : paymentMode
+  const paymentModeValue = paymentMode === SPLIT_PAYMENT ? splitPaymentMode(split) : paymentMode === KHATA_PAYMENT ? "Credit" : paymentMode
+  const onKhata = paymentMode === KHATA_PAYMENT && Boolean(khataCustomer?.id)
+  // always sent: the khata customer, or null so a room / table order that was on a khata comes off it
+  const khataFields = onKhata
+    ? { khata_customer_id: khataCustomer.id, customer_name: khataCustomer.name || "" }
+    : { khata_customer_id: null }
   const upiAmount = paymentMode === "UPI" ? total
     : paymentMode === SPLIT_PAYMENT ? (splitParts(split).find((p) => p.mode === "UPI")?.amount || 0) : 0
   // a split has to add up to the bill before it is saved or printed
   const splitPaymentOk = () => {
+    if (paymentMode === KHATA_PAYMENT) {
+      if (khataCustomer?.id) return true
+      toastError(t("bills.khataPickErr", "Choose the customer whose khata this bill goes on."))
+      return false
+    }
     if (paymentMode !== SPLIT_PAYMENT) return true
     const st = splitStatus(split, total)
     if (st.ok) return true
@@ -631,8 +671,19 @@ export function TableBilling({
   const showBill = () => {
     if (items.length === 0) return
     stopFlights()
+    setItemsSheetOpen(false)
     setStep("bill")
   }
+  // the sheet closes on its own when the last item is removed or the bill opens
+  useEffect(() => {
+    if (items.length === 0 || step !== "order") setItemsSheetOpen(false)
+  }, [items.length, step])
+  useEffect(() => {
+    if (!itemsSheetOpen) return
+    const onKey = (e) => { if (e.key === "Escape") setItemsSheetOpen(false) }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [itemsSheetOpen])
   // both steps start at the top of the page
   const workspaceRef = useRef(null)
   const firstStepRender = useRef(true)
@@ -800,6 +851,7 @@ export function TableBilling({
         tax_amount: 0,
         total: total,
         payment_mode: paymentModeValue,
+        ...khataFields,
         // one bill per table order, whichever of the shop's devices saves or prints it
         table_order: true,
         is_saved: true
@@ -958,6 +1010,7 @@ export function TableBilling({
         tax_amount: 0,
         total: total,
         payment_mode: paymentModeValue,
+        ...khataFields,
         // one bill per table order, whichever of the shop's devices saves or prints it
         table_order: true,
         // kept as a saved bill until it has really printed (it is marked printed below, after printing)
@@ -1035,6 +1088,9 @@ export function TableBilling({
       await call(`/restaurant/tables/reset/${tableIdOrNum}`, {
         method: "POST"
       }).catch(() => { })
+      // used: the room or table needs cleaning before the next guest (shown on every device until someone marks it ready)
+      await call(`/restaurant/tables/${encodeURIComponent(tableIdOrNum)}/cleaning`, { method: "POST", body: JSON.stringify({ ready: false }) }).catch(() => { })
+      if (onUpdateTableState) onUpdateTableState(tableIdOrNum, { needs_cleaning: true, cleaning_since: new Date().toISOString() })
 
       // Invalidate restaurant tables cache so TableManagement gets clean state
       removeCachedData("/restaurant/tables")
@@ -1049,7 +1105,11 @@ export function TableBilling({
         })
       )
 
-      toastSuccess(t("bills.printedSuccess", "Printed successfully!"))
+      toastSuccess(onKhata
+        ? `${t("bills.printedSuccess", "Printed successfully!")} ${t("bills.onKhataOf", "Added to {{name}}'s khata", { name: khataCustomer?.name || "" })}`
+        : t("bills.printedSuccess", "Printed successfully!"))
+      // "Payment collected?" (not asked for a khata bill: it is paid later on the khata): Cash / UPI, or not yet (pending). Shown by App, so it stays after this screen closes
+      askPaymentCollected({ id: savedBill?.id, number: savedBill?.number, total: savedBill?.total ?? total, payment_mode: paymentModeValue })
       onBack?.()
     } catch (err) {
       if (err instanceof PrinterError) {
@@ -1678,9 +1738,17 @@ export function TableBilling({
                     {(splitAllowed || paymentMode === SPLIT_PAYMENT) && (
                       <option value={SPLIT_PAYMENT}>{t("bills.splitOption", "Split / Coupon")}</option>
                     )}
+                    {/* the guest pays later: the bill goes on their khata */}
+                    {(khataAllowed || paymentMode === KHATA_PAYMENT) && (
+                      <option value={KHATA_PAYMENT}>{t("bills.khataOption", "Khata (pay later)")}</option>
+                    )}
                   </select>
                 </div>
               </div>
+
+              {paymentMode === KHATA_PAYMENT && (
+                <KhataPicker value={khataCustomer} onChange={setKhataCustomer} total={total} previousAmount={khataPrevAmount} />
+              )}
 
               {paymentMode === SPLIT_PAYMENT && (
                 <SplitPaymentEditor modes={paymentOptions} total={total} value={split} onChange={setSplit} money={money} />
@@ -1856,19 +1924,84 @@ export function TableBilling({
         )}
       </div>
 
-      {/* Phones: the added items are below the menu, so this bar shows the count and opens the bill */}
+      {/* Phones: the added items are below the menu, so this bar shows the count and opens them in a sheet */}
       {step === "order" && items.length > 0 && createPortal(
         <div className="tb-order-bar" ref={orderBarRef}>
           <button type="button" className="tb-order-bar-save" onClick={handleSaveBill} disabled={isSaving} aria-label={t("bills.saveBill", "Save Bill")}>
             {busyAction === "save" ? <Spinner size={15} /> : <Save size={15} />}
             <span>{t("common.save", "Save")}</span>
           </button>
-          <button type="button" className="tb-order-bar-main" onClick={showBill}>
+          <button type="button" className="tb-order-bar-main" onClick={() => setItemsSheetOpen(true)} aria-haspopup="dialog">
             <span className="tb-order-bar-count">
               {formatNum(totalItemsCount)} {totalItemsCount === 1 ? t("history.item", "item") : t("history.items", "items")} • {money(total)}
             </span>
-            <span className="tb-order-bar-go">{t("tables.viewBill", "View Bill")} <ArrowRight size={16} /></span>
+            <span className="tb-order-bar-go">{t("tables.viewItems", "View items")} <ChevronUp size={16} /></span>
           </button>
+        </div>,
+        document.body
+      )}
+
+      {/* Phones: the added items, over the menu, with View Bill */}
+      {step === "order" && itemsSheetOpen && items.length > 0 && createPortal(
+        <div className="tb-items-backdrop" onClick={() => setItemsSheetOpen(false)}>
+          <div className="tb-items-sheet" role="dialog" aria-modal="true" aria-label={t("tables.addedItems", "Added Items")} onClick={(e) => e.stopPropagation()}>
+            <div className="tb-items-grab" aria-hidden="true" />
+            <div className="tb-items-head">
+              <div className="tb-items-title">
+                <h4>{t("tables.addedItems", "Added Items")}</h4>
+                <span>
+                  {getTableDisplayName(table, t, formatNum)} • {formatNum(totalItemsCount)} {totalItemsCount === 1 ? t("history.item", "item") : t("history.items", "items")}
+                </span>
+              </div>
+              <button type="button" className="tb-items-close" onClick={() => setItemsSheetOpen(false)} aria-label={t("common.close", "Close")}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="tb-items-list">
+              {items.map((it, idx) => {
+                const qty = Number(it.quantity ?? it.qty ?? 1) || 0
+                const rate = Number(it.rate ?? it.price ?? 0) || 0
+                return (
+                  <div key={`${orderKeyOf(it.name)}-${idx}`} className="tb-items-row">
+                    <div className="tb-order-thumb">
+                      <Utensils size={16} />
+                      {it.image_url && <img src={it.image_url} alt="" onError={(e) => { e.currentTarget.style.display = "none" }} />}
+                    </div>
+                    <div className="tb-items-info">
+                      <span className="tb-items-name" title={it.name}>{tDb(it.name)}</span>
+                      <span className="tb-items-rate">{money(rate)}</span>
+                    </div>
+                    <div className="tb-items-qty">
+                      <button type="button" onClick={() => handleUpdateQty(it.name, -1)} aria-label={qty <= 1 ? t("common.remove", "Remove") : t("common.decrease", "Decrease")}>
+                        {qty <= 1 ? <Trash2 size={14} /> : <Minus size={14} />}
+                      </button>
+                      <span>{formatNum(qty)}</span>
+                      <button type="button" onClick={() => handleUpdateQty(it.name, 1)} aria-label={t("common.increase", "Increase")}>
+                        <Plus size={14} />
+                      </button>
+                    </div>
+                    <span className="tb-items-amt">{money(qty * rate)}</span>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="tb-items-total">
+              <span>{t("common.total", "Total")}</span>
+              <strong>{money(total)}</strong>
+            </div>
+            <div className="tb-items-actions">
+              <button type="button" className="tb-items-save" onClick={handleSaveBill} disabled={isSaving}>
+                {busyAction === "save" ? <Spinner size={15} /> : <Save size={15} />}
+                <span>{busyAction === "save" ? t("bills.saving", "Saving...") : t("bills.saveBill", "Save Bill")}</span>
+              </button>
+              <button type="button" className="tb-items-bill" onClick={showBill}>
+                <span>{t("tables.viewBill", "View Bill")}</span>
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          </div>
         </div>,
         document.body
       )}

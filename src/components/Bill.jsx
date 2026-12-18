@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useState, useRef, lazy, Suspense } from "react"
+import { Fragment, useEffect, useMemo, useState, useRef, useCallback, lazy, Suspense } from "react"
+import { createPortal } from "react-dom"
 import { PRICING_ENABLED } from "../lib/features"
 import { printReceiptElement } from "../lib/printReceipt"
 import { usePrinter } from "../hooks/usePrinter"
@@ -44,7 +45,8 @@ import {
   Tag,
   Percent,
   ShieldAlert,
-  ShoppingCart
+  ShoppingCart,
+  ArrowRight
 } from "lucide-react"
 import {
   call,
@@ -73,6 +75,7 @@ import {
 import { StockBadge, StockModal } from "./common/StockModal"
 import { Spinner } from "./common/Skeleton"
 import { useToast } from "./common/Toast"
+import { askPaymentCollected } from "./common/PaymentCollectedPrompt"
 import { VoiceInputButton } from "./common/VoiceInputButton"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../lib/translator"
@@ -784,6 +787,18 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
   // the Bill Summary row that just changed lights up (n restarts the light when the same item is added again)
   const [flash, setFlash] = useState(null) // { name, n }
   const summaryCardRef = useRef(null)
+  // phones: the Bill Summary is under the items, so a bar at the bottom shows the count and total and jumps to it.
+  // It steps aside while the summary itself is on screen.
+  const [summaryEl, setSummaryEl] = useState(null)
+  const setSummaryCard = useCallback((el) => { summaryCardRef.current = el; setSummaryEl(el) }, [])
+  const [summaryInView, setSummaryInView] = useState(false)
+  useEffect(() => {
+    if (!summaryEl || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(([entry]) => setSummaryInView(entry.isIntersecting), { rootMargin: "0px 0px -120px 0px" })
+    io.observe(summaryEl)
+    return () => io.disconnect()
+  }, [summaryEl])
+  const goToSummary = () => summaryEl?.scrollIntoView({ behavior: "smooth", block: "start" })
   const [countPop, setCountPop] = useState(0) // the "n items" badge pops each time this goes up
   const flashRow = (name) => {
     setFlash((f) => ({ name: String(name || "").trim().toLowerCase(), n: (f?.n || 0) + 1 }))
@@ -1293,6 +1308,8 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
     refreshMenuStock()
     window.dispatchEvent(new CustomEvent("slipzo_bill_printed", { detail: bill }))
     toastSuccess(t("bills.printedSuccess", "Printed successfully!"))
+    // "Payment collected?": Cash / UPI, or not yet (pending)
+    askPaymentCollected({ id: bill?.id, number: bill?.number || customBillNumber, total: bill?.total ?? total, payment_mode: paymentModeValue })
     // Printed: straight on to a new, empty bill for the next customer (reprints are in History)
     setDoneAction("saved")
     handleCreateNewBill()
@@ -2366,7 +2383,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
 
             {/* RIGHT COLUMN: Bill Summary */}
             <div className="nb-right-col">
-              <div className="nb-summary-card" ref={summaryCardRef}>
+              <div className="nb-summary-card" ref={setSummaryCard}>
                 {/* Bill Summary Header */}
                 <div className="nb-summary-header-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: "0.65rem", borderBottom: "1px solid #e2e8f0", marginBottom: "0.65rem" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -2746,6 +2763,16 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
             title={t("bills.scanItemBarcode", "Scan Item Barcode")}
           />
         </Suspense>
+      )}
+      {/* Phones: "N items • ₹total | View Bill" at the bottom; jumps to the Bill Summary under the items */}
+      {flowStep !== "success" && items.length > 0 && !summaryInView && createPortal(
+        <button type="button" className="nb-mobile-bill-bar" onClick={goToSummary}>
+          <span className="nb-mobile-bill-count">
+            {t("bills.itemsCount", "{{n}} items", { n: totalItemsInBill })} • {money(total)}
+          </span>
+          <span className="nb-mobile-bill-go">{t("tables.viewBill", "View Bill")} <ArrowRight size={16} /></span>
+        </button>,
+        document.body
       )}
     </div>
   )

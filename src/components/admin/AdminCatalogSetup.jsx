@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { defaultImageFor } from "../../lib/defaultImages"
 import { Plus, RefreshCw, Edit2, Trash2, ArrowUp, ArrowDown, X, Search, Layers, Store, Tag, Package, Info, FileSpreadsheet } from "lucide-react"
 import Swal from "sweetalert2"
@@ -463,17 +463,26 @@ function ProductsPanel({ category, shopType, categories, onChanged }) {
   const [importing, setImporting] = useState(false)
   const [uploadingExcel, setUploadingExcel] = useState(false)
 
+  // only the newest request may fill the list: the full list (no search) is the slowest to come back, and used to
+  // land after a search's answer and put every product back, so the search looked like it did nothing
+  const loadSeq = useRef(0)
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current
     setLoading(true)
     try {
-      const q = new URLSearchParams({ category_id: category.id, scope, search, page: String(page), limit: String(PAGE_SIZE) })
+      const q = new URLSearchParams({ category_id: category.id, scope, search: search.trim(), page: String(page), limit: String(PAGE_SIZE) })
       if (shopType) q.set("shop_type_id", shopType.id)
       const res = await call(`${API}/products?${q}`, { noCache: true })
+      if (seq !== loadSeq.current) return
       setItems(res.items || [])
       setTotal(res.total || 0)
       setPages(res.pages || 1)
-    } catch (err) { fail(err, "Could not load products") } finally { setLoading(false) }
-  }, [category.id, shopType, scope, search, page])
+    } catch (err) {
+      if (seq === loadSeq.current) fail(err, "Could not load products")
+    } finally {
+      if (seq === loadSeq.current) setLoading(false)
+    }
+  }, [category.id, shopType?.id, scope, search, page])
 
   useEffect(() => { const id = setTimeout(load, search ? 300 : 0); return () => clearTimeout(id) }, [load, search])
   useEffect(() => { setPage(1) }, [category.id, shopType?.id, scope, search])
@@ -528,7 +537,9 @@ function ProductsPanel({ category, shopType, categories, onChanged }) {
         <button type="button" style={btn(true)} onClick={() => setEditing("new")}><Plus size={14} /> Add product</button>
       </div>
       <div style={{ fontSize: "0.78rem", color: muted, marginBottom: 6 }}>
-        {loading ? "Loading…" : `${total} product${total === 1 ? "" : "s"}${shopType ? ` that ${shopType.name} shops see: their own first, then the common ones` : ` in ${category.name}`}`}
+        {loading ? "Loading…" : search.trim()
+          ? (total ? `${total} product${total === 1 ? "" : "s"} match “${search.trim()}”` : `No products match “${search.trim()}”`)
+          : `${total} product${total === 1 ? "" : "s"}${shopType ? ` that ${shopType.name} shops see: their own first, then the common ones` : ` in ${category.name}`}`}
       </div>
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>

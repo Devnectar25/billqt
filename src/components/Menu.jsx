@@ -318,6 +318,10 @@ export function Menu({ setView, requireAuth, user }) {
     return false
   }
 
+  // photos that could not be loaded (a blocked or missing link): the card shows the usual picture instead of a blank box
+  const [brokenPhotos, setBrokenPhotos] = useState(() => new Set())
+  const photoFailed = (url) => setBrokenPhotos((prev) => (prev.has(url) ? prev : new Set(prev).add(url)))
+
   const getItemPlaceholderIcon = (category, sz = 22, name = "") => {
     const cat = (category || "").toLowerCase()
     const isCloth = (selectedBusinessType || "").toLowerCase().includes("clothing") || (selectedBusinessType || "").toLowerCase().includes("garment") || cat.includes("wear") || cat.includes("cloth") || cat.includes("garment") || cat.includes("shirt") || cat.includes("saree") || cat.includes("dress") || cat.includes("kids") || cat.includes("jacket")
@@ -1788,15 +1792,13 @@ export function Menu({ setView, requireAuth, user }) {
                         className={`catalog-item-card ${isAlreadyAdded ? "already-added" : ""}${catItem.pack_photo === false ? " photo-fill" : ""}`}
                       >
                         <div className="menu-card-image-box">
-                          {catItem.image_url ? (
+                          {catItem.image_url && !brokenPhotos.has(catItem.image_url) ? (
                             <img
                               src={catItem.image_url}
                               alt={catItem.name}
                               className="menu-card-image"
                               onLoad={fitProductPhoto}
-                              onError={(e) => {
-                                e.target.style.display = "none"
-                              }}
+                              onError={() => photoFailed(catItem.image_url)}
                             />
                           ) : (
                             <div className="menu-card-image-placeholder">
@@ -1909,6 +1911,37 @@ export function Menu({ setView, requireAuth, user }) {
                 </p>
               </div>
 
+              {/* Desktop Menu Search Bar: in the header row, between the title and the buttons */}
+              <div className="menu-search-wrapper">
+                <Search size={18} className="menu-search-icon" />
+                <input
+                  type="text"
+                  className="menu-search-input"
+                  placeholder={isListening
+                    ? (isMenu ? t("menu.listeningSpeakMenu", "Listening... Speak menu name") : t("menu.listeningSpeak", "Listening... Speak item name"))
+                    : (isMenu ? t("menu.searchUserMenu", "Search or speak to find in My Menu...") : t("menu.searchUserItems", "Search or speak to find in My Items..."))}
+                  value={isListening && transcript ? transcript : search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                {search && !isListening && (
+                  <button className="menu-search-clear-btn" onClick={() => setSearch("")} title={t("bills.clearSearch", "Clear search")}>
+                    <X size={15} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`menu-search-mic-btn ${isListening ? "listening" : ""}`}
+                  onClick={handleToggleVoiceSearch}
+                  title={isListening ? t("menu.clickToStop", "Listening... Click to stop") : t("menu.speakItemName", "Speak item name")}
+                >
+                  {isListening ? (
+                    <Volume2 size={16} className="speech-icon-anim" />
+                  ) : (
+                    <Mic size={18} style={{ color: "#0284c7" }} />
+                  )}
+                </button>
+              </div>
+
               <div className="menu-header-actions">
                 <button
                   className="menu-primary-btn"
@@ -1929,37 +1962,6 @@ export function Menu({ setView, requireAuth, user }) {
                   <Sparkles size={16} style={{ color: "#0284c7" }} /> <span>{tDb("Add Your Item")}</span>
                 </button>
               </div>
-            </div>
-
-            {/* Desktop Menu Search Bar */}
-            <div className="menu-search-wrapper">
-              <Search size={18} className="menu-search-icon" />
-              <input
-                type="text"
-                className="menu-search-input"
-                placeholder={isListening
-                  ? (isMenu ? t("menu.listeningSpeakMenu", "Listening... Speak menu name") : t("menu.listeningSpeak", "Listening... Speak item name"))
-                  : (isMenu ? t("menu.searchUserMenu", "Search or speak to find in My Menu...") : t("menu.searchUserItems", "Search or speak to find in My Items..."))}
-                value={isListening && transcript ? transcript : search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              {search && !isListening && (
-                <button className="menu-search-clear-btn" onClick={() => setSearch("")} title={t("bills.clearSearch", "Clear search")}>
-                  <X size={15} />
-                </button>
-              )}
-              <button
-                type="button"
-                className={`menu-search-mic-btn ${isListening ? "listening" : ""}`}
-                onClick={handleToggleVoiceSearch}
-                title={isListening ? t("menu.clickToStop", "Listening... Click to stop") : t("menu.speakItemName", "Speak item name")}
-              >
-                {isListening ? (
-                  <Volume2 size={16} className="speech-icon-anim" />
-                ) : (
-                  <Mic size={18} style={{ color: "#0284c7" }} />
-                )}
-              </button>
             </div>
 
             {/* Empty State vs User Menu Cards */}
@@ -2063,15 +2065,13 @@ export function Menu({ setView, requireAuth, user }) {
                     return (
                       <div key={item.id} className="user-menu-card">
                         <div className="menu-card-image-box">
-                          {item.image_url ? (
+                          {item.image_url && !brokenPhotos.has(item.image_url) ? (
                             <img
                               src={item.image_url}
                               alt={item.name}
                               className="menu-card-image"
                               onLoad={fitProductPhoto}
-                              onError={(e) => {
-                                e.target.style.display = "none"
-                              }}
+                              onError={() => photoFailed(item.image_url)}
                             />
                           ) : (
                             <div className="menu-card-image-placeholder">
@@ -2281,15 +2281,13 @@ export function Menu({ setView, requireAuth, user }) {
                       className={`catalog-item-card ${isAlreadyAdded ? "already-added" : ""}${catItem.pack_photo === false ? " photo-fill" : ""}`}
                     >
                       <div className="menu-card-image-box">
-                        {catItem.image_url ? (
+                        {catItem.image_url && !brokenPhotos.has(catItem.image_url) ? (
                           <img
                             src={catItem.image_url}
                             alt={catItem.name}
                             className="menu-card-image"
                             onLoad={fitProductPhoto}
-                            onError={(e) => {
-                              e.target.style.display = "none"
-                            }}
+                            onError={() => photoFailed(catItem.image_url)}
                           />
                         ) : (
                           <div className="menu-card-image-placeholder">

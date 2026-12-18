@@ -401,6 +401,24 @@
     "confirmFailedTitle": "We could not confirm your payment yet",
     "confirmFailedText": "If money was deducted, your prints will be added once the payment is confirmed. Please keep this payment ID and contact support if they do not appear."
   },
+  "payPrompt": {
+    "billItems": "Bill items",
+    "dueTotal": "Amount due",
+    "collectBy": "Collect payment by",
+    "openRoom": "Open room for a new order",
+    "pending": "Payment pending",
+    "keepPending": "Not yet, keep it pending",
+    "due": "due",
+    "collect": "Collect {{amount}}",
+    "printed": "Bill printed",
+    "title": "Payment collected?",
+    "yesHow": "Yes, received by",
+    "notYet": "Not collected yet, mark as pending",
+    "saving": "Saving...",
+    "savedPaid": "Payment saved: {{mode}}",
+    "savedPending": "Saved as pending. You can collect it later.",
+    "failed": "Could not save the payment. Please try again."
+  },
   "bills": {
     "usingTemplate": "Using the \"{{name}}\" template",
     "removeItemTitle": "Remove this item?",
@@ -638,7 +656,7 @@
     "errorEmailInvalid": "Please enter a valid email address (e.g. rahul@example.com)",
     "errorPhoneInvalid": "Please enter a valid 10-digit mobile number",
     "errorMessageRequired": "Message is required",
-    "submitSuccessToast": "🎉 Your message has been saved! BillQT support will contact you shortly.",
+    "submitSuccessToast": "🎉 Your message has been sent! Our team will contact you shortly.",
     "submitErrorToast": "Failed to submit message. Please try again.",
     "faqEyebrow": "COMMON QUESTIONS",
     "faqTitle": "Frequently Asked Questions",
@@ -1021,6 +1039,14 @@
     "orderBilled": "This table was billed on another device."
   },
   "tables": {
+    "addRooms": "Add rooms",
+    "notReady": "Not ready",
+    "needsCleaning": "Needs cleaning",
+    "cleaningSince": "Needs cleaning · since {{time}}",
+    "markReady": "Cleaned, mark ready",
+    "markedReady": "{{name}} is ready",
+    "readyFailed": "Could not mark it ready. Please try again.",
+    "filterNotReady": "Not ready",
     "addedItems": "Added Items",
     "addedItemsEmpty": "Tap Add on an item to see it here.",
     "viewBill": "View Bill",
@@ -1101,7 +1127,9 @@
     "roomVacant": "Vacant",
     "roomOccupied": "Occupied",
     "roomFood": "Food",
-    "roomServices": "Services"
+    "roomServices": "Services",
+    "viewItems": "View items",
+    "markReadyShort": "Mark ready"
   },
   "landing": {
     "features": "Features",
@@ -1496,6 +1524,11 @@
     }
   },
   "pay": {
+    "planActiveTitle": "Your plan is active now!",
+    "planActiveTill": "Active till",
+    "planDays": "days",
+    "planActiveSub": "Payment received. Every feature of your plan is unlocked.",
+    "startBilling": "Start billing",
     "successSubTime": "Your plan is active. Happy billing!",
     "validity": "Validity",
     "keepId": "Keep the payment ID for your records.",
@@ -1521,7 +1554,8 @@
     "paymentIdShort": "Payment ID",
     "copy": "Copy",
     "copied": "Copied",
-    "neverExpire": "Prints never expire. Keep the payment ID for your records."
+    "neverExpire": "Prints never expire. Keep the payment ID for your records.",
+    "orderFailed": "Could not start the payment. Please try again."
   },
   "apiErrors": {
     "wrongPassword": "Wrong password. Check it and try again, or use Forgot password.",
@@ -1701,7 +1735,12 @@
     "altPrinter": "BillQT POS Thermal Printer",
     "altBilling": "BillQT Receipt Billing"
   },
+  "planCard": {
+    "alsoActive": "Also active",
+    "until": "until {{date}}"
+  },
   "plans": {
+    "currentUntil": "Your plan · until {{date}}",
     "freeStarter": "Free Starter Tier",
     "custom": "Custom Print Pack",
     "active": "Active Plan",

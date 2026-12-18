@@ -1,7 +1,7 @@
 import Swal from "sweetalert2"
 import i18n from "../i18n/i18n"
 import "../styles/PaymentSuccess.css"
-import { activatePlan, syncUserQuota, call, isNativeApp, getCurrentUserKey, invalidateApiCache } from "./utils"
+import { activatePlan, syncUserQuota, call, isNativeApp, getCurrentUserKey, invalidateApiCache, formatNumberByLang } from "./utils"
 
 // Plan names are stored in English on the server; the screen shows them in the chosen language
 const PLAN_LABEL_KEYS = { "Starter Pack": "planGate.starter.name", "Pro Growth": "planGate.pro.name", "Business Super": "planGate.business.name" }
@@ -99,12 +99,111 @@ async function confirmPurchase(pending, user) {
         if (err.code === "PAYMENT_USED") clearPending(paymentId)
       } catch (_) { /* fall through to the error */ }
     }
+    // A test-mode payment (or any payment while developing) that the server cannot find never will be: a test payment
+    // does not exist on live keys. It is forgotten, so it does not keep coming back. Real (live) payments are kept.
+    if (err?.code === "NOT_FOUND" && (pending.keyMode === "test" || import.meta.env.DEV)) clearPending(paymentId)
     console.warn("⚠️ Could not confirm the purchase with the server:", err)
     return { ok: false, reason: err?.message || "" }
   }
 }
 
-const successPopup = ({ paymentId, planName, printCount, validity }) => {
+// The day a plan bought just now runs until, as the server recorded it (null when the answer does not say)
+const planEndOf = (pending, result) => {
+  const own = result?.subRes?.subscription?.expires_at
+  if (own) return own
+  const row = (result?.subRes?.subscriptions || []).find((s) => s.payment_id === pending.paymentId)
+  if (row?.expires_at) return row.expires_at
+  const ent = result?.updated?.entitlements || result?.subRes?.quota?.entitlements
+  const held = (ent?.active_plans || []).find((p) => (pending.planId && p.plan_id === pending.planId) || p.plan_name === pending.planName)
+  return held?.expires_at || null
+}
+
+const BURST_COLORS = ["#38bdf8", "#facc15", "#34d399", "#f472b6", "#a78bfa", "#fb923c", "#ffffff"]
+
+/**
+ * "Your plan is active now": a plan bought for a time. Crown badge with a glowing ring, a confetti burst, the day the plan
+ * runs until (from the server) and its days counting up. Exported so it can be shown on its own (preview, tests).
+ */
+export const showPlanActivatedPopup = ({ planName, validity, endsAt }) => {
+  const planLabel = PLAN_LABEL_KEYS[planName] ? tr(PLAN_LABEL_KEYS[planName], planName) : planName
+  const lang = i18n.language
+  const locale = lang === "hi" ? "hi-IN" : lang === "mr" ? "mr-IN" : "en-IN"
+  const end = endsAt ? new Date(endsAt) : null
+  const known = Boolean(end) && !Number.isNaN(end.getTime())
+  const dateText = known ? end.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }) : (validity || "")
+  const days = known ? Math.max(0, Math.ceil((end.getTime() - Date.now()) / 86400000)) : null
+  const burst = Array.from({ length: 30 }, (_, i) => {
+    const angle = Math.round((i / 30) * 360 + Math.random() * 10)
+    const dist = Math.round(95 + Math.random() * 85)
+    const spin = Math.round(180 + Math.random() * 360)
+    const delay = (0.25 + Math.random() * 0.2).toFixed(2)
+    const round = i % 3 === 0 ? "border-radius:50%;width:7px;height:7px;" : ""
+    return `<i style="--a:${angle}deg;--d:${dist}px;--s:${spin}deg;--t:${delay}s;--c:${BURST_COLORS[i % BURST_COLORS.length]};${round}"></i>`
+  }).join("")
+  const sparkle = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z" fill="currentColor"/></svg>'
+
+  return Swal.fire({
+    html: `
+      <div class="pa-hero">
+        <div class="pa-aurora" aria-hidden="true"><span></span><span></span></div>
+        <div class="pa-burst" aria-hidden="true">${burst}</div>
+        <div class="pa-sparkles" aria-hidden="true"><b>${sparkle}</b><b>${sparkle}</b><b>${sparkle}</b><b>${sparkle}</b></div>
+        <div class="pa-badge" aria-hidden="true">
+          <span class="pa-ring"></span>
+          <span class="pa-pulse"></span><span class="pa-pulse two"></span>
+          <span class="pa-core">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 10H5L3 8z" fill="#ffffff" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="14.2" r="1.4" fill="#0284c7"/></svg>
+          </span>
+          <span class="pa-tick"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+        <h2 class="pa-title">${escapeHtml(tr("pay.planActiveTitle", "Your plan is active now!"))}</h2>
+        <span class="pa-plan">${escapeHtml(planLabel)}</span>
+      </div>
+      <div class="pa-body">
+        <div class="pa-ticket">
+          <div class="pa-till">
+            <span>${escapeHtml(tr("pay.planActiveTill", "Active till"))}</span>
+            <b>${escapeHtml(dateText)}</b>
+          </div>
+          ${days !== null ? `
+          <div class="pa-days">
+            <b data-days="${days}">${escapeHtml(formatNumberByLang("0", lang))}</b>
+            <span>${escapeHtml(tr("pay.planDays", "days"))}</span>
+          </div>` : ""}
+          <div class="pa-meter" aria-hidden="true"><i></i></div>
+        </div>
+        <p class="pa-note">${escapeHtml(tr("pay.planActiveSub", "Payment received. Every feature of your plan is unlocked."))}</p>
+      </div>
+    `,
+    showConfirmButton: true,
+    confirmButtonText: tr("pay.startBilling", "Start billing"),
+    buttonsStyling: false,
+    customClass: {
+      container: "ps-container",
+      popup: "ps-popup pa-popup",
+      htmlContainer: "ps-html",
+      confirmButton: "ps-cta pa-cta"
+    },
+    didOpen: (popup) => {
+      try { navigator.vibrate?.([25, 60, 45]) } catch (_) { /* not every device can */ }
+      const counter = popup.querySelector("[data-days]")
+      if (!counter) return
+      const total = Number(counter.dataset.days) || 0
+      const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      if (still || total <= 0) { counter.textContent = formatNumberByLang(String(total), lang); return }
+      const begin = performance.now() + 450
+      const step = (now) => {
+        const k = Math.min(1, Math.max(0, (now - begin) / 1100))
+        counter.textContent = formatNumberByLang(String(Math.round(total * (1 - Math.pow(1 - k, 3)))), lang)
+        if (k < 1 && counter.isConnected) requestAnimationFrame(step)
+      }
+      requestAnimationFrame(step)
+    }
+  })
+}
+
+const successPopup = ({ paymentId, planName, printCount, validity }, endsAt = null) => {
+  if (validity) return showPlanActivatedPopup({ planName, validity, endsAt })
   const planLabel = PLAN_LABEL_KEYS[planName] ? tr(PLAN_LABEL_KEYS[planName], planName) : planName
   const prints = Number(printCount || 0).toLocaleString("en-IN")
   return Swal.fire({
@@ -183,7 +282,7 @@ async function confirmLoop(pending, user, { onActivated, onDone } = {}) {
     if (result.ok) {
       announceQuota(result.updated, user)
       onActivated?.(result.updated, result.subRes)
-      await successPopup(pending)
+      await successPopup(pending, planEndOf(pending, result))
       announceQuota(result.updated, user)
       onDone?.()
       return true
@@ -234,7 +333,7 @@ export async function resumePendingPurchase({ user, onActivated, onDone }) {
     announceQuota(result.updated, user)
     onActivated?.(result.updated, result.subRes)
     // Prints that were added just now are worth a message; ones that were already there are not
-    if (!result.alreadyDone && !Swal.isVisible()) await successPopup(pending)
+    if (!result.alreadyDone && !Swal.isVisible()) await successPopup(pending, planEndOf(pending, result))
     onDone?.()
     return true
   }
@@ -400,35 +499,48 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
     if (handled !== null) return handled
   }
 
-  let razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || ""
+  // The server opens the Razorpay order and says which key it belongs to. Its key is always used: the server confirms
+  // the payment with that same key, so a payment made with any other key (e.g. a test key while the server is live)
+  // could never be found and confirmed ("This payment could not be found").
+  let razorpayKey = ""
   let orderId = null
   let orderAmount = amountInRupees * 100
   let orderCurrency = "INR"
+  let orderError = null
 
-  if (!razorpayKey) {
-    try {
-      const order = await call("/subscriptions/order", {
-        method: "POST",
-        body: JSON.stringify({
-          plan_id: planId || undefined,
-          plan_name: planName,
-          prints_count: printCount,
-          amount: amountInRupees
-        })
+  try {
+    const order = await call("/subscriptions/order", {
+      method: "POST",
+      body: JSON.stringify({
+        plan_id: planId || undefined,
+        plan_name: planName,
+        prints_count: printCount,
+        amount: amountInRupees
       })
-      if (order?.key_id) {
-        razorpayKey = order.key_id
-        orderId = order.order_id || null
-        if (order.amount) orderAmount = order.amount
-        if (order.currency) orderCurrency = order.currency
-      }
-    } catch {
-      // Backend /order unavailable or unconfigured (e.g. local dev); fall back below
+    })
+    if (order?.key_id) {
+      razorpayKey = order.key_id
+      orderId = order.order_id || null
+      if (order.amount) orderAmount = order.amount
+      if (order.currency) orderCurrency = order.currency
     }
+  } catch (err) {
+    orderError = err
   }
 
-  if (!razorpayKey) {
-    razorpayKey = "rzp_test_SIPp9QznVVM48W"
+  // Development only (npm run dev, server without payment keys): pay with the app's own test key
+  if (!razorpayKey && import.meta.env.DEV) {
+    razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_SIPp9QznVVM48W"
+  }
+
+  if (!razorpayKey && orderError) {
+    Swal.fire({
+      title: tr("pay.configError", "Payment Unavailable"),
+      text: orderError.message || tr("pay.orderFailed", "Could not start the payment. Please try again."),
+      icon: "error",
+      confirmButtonColor: "#ef4444"
+    })
+    return false
   }
 
   if (!razorpayKey) {
@@ -477,6 +589,7 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
       console.log("💳 Razorpay Payment Success:", response.razorpay_payment_id)
       const pending = {
         paymentId: response.razorpay_payment_id || `PAY_${Date.now()}`,
+        keyMode: String(razorpayKey).startsWith("rzp_test_") ? "test" : "live",
         ...(response.razorpay_order_id || orderId ? {
           orderId: response.razorpay_order_id || orderId,
           signature: response.razorpay_signature || ""

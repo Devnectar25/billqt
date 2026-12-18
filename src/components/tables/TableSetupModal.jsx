@@ -11,12 +11,15 @@ import {
   resetStoredTables 
 } from "../../lib/utils"
 import { useToast } from "../common/Toast"
+import { usePageScrollLock } from "../../hooks/usePageScrollLock"
 
 export function TableSetupModal({ isOpen, onClose, onSetupComplete, currentCount = 10, user }) {
   const { t } = useTranslation()
   const { success: toastSuccess, error: toastError } = useToast()
   const [count, setCount] = useState(currentCount || 10)
   const [isSaving, setIsSaving] = useState(false)
+
+  usePageScrollLock(isOpen)
 
   if (!isOpen) return null
 

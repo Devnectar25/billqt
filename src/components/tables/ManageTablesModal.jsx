@@ -3,12 +3,15 @@ import { SlidersHorizontal, Minus, Plus, Check, X, AlertCircle } from "lucide-re
 import { useTranslation } from "react-i18next"
 import { call, setCachedData, getCachedData } from "../../lib/utils"
 import { useToast } from "../common/Toast"
+import { usePageScrollLock } from "../../hooks/usePageScrollLock"
 
 export function ManageTablesModal({ isOpen, onClose, currentCount = 10, occupiedCount = 0, onCountUpdated }) {
   const { t } = useTranslation()
   const { success: toastSuccess, error: toastError } = useToast()
   const [count, setCount] = useState(currentCount || 10)
   const [isSaving, setIsSaving] = useState(false)
+
+  usePageScrollLock(isOpen)
 
   if (!isOpen) return null
 
