@@ -14,6 +14,7 @@ import { PRICING_ENABLED, PLANS_ENABLED, PLANS_UI } from "./lib/features"
 import { refreshKnownBillsSoon } from "./lib/knownBills"
 import { sendPrintReports } from "./lib/printReport"
 import { OfflineBanner } from "./components/common/OfflineBanner"
+import { PaymentCollectedPrompt } from "./components/common/PaymentCollectedPrompt"
 import { TopProgressBar } from "./components/common/TopProgressBar"
 import { featurePageByView, featurePageByPath } from "./lib/featurePages"
 import { policyDocByView, policyDocByPath } from "./lib/policyPages"
@@ -1532,6 +1533,8 @@ function AppContent() {
        </Suspense>
       </ErrorBoundary>
     </Shell>
+    {/* "Payment collected?" after a bill prints, on every billing screen */}
+    <PaymentCollectedPrompt />
     <Suspense fallback={null}>
     {showFirstWelcome && <FirstWelcome name={user?.name} onContinue={() => setShowFirstWelcome(false)} />}
     {PLANS_UI && showPlanGate && !showFirstWelcome && <Suspense fallback={<div style={{ position: "fixed", inset: 0, zIndex: 1055, background: "#eaf6ff" }} />}><PlanGate

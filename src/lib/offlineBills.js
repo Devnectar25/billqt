@@ -105,6 +105,16 @@ export function markQueuedBillPrinted(localId) {
   writeAll(list)
 }
 
+/** "Payment collected?" answered for a bill still waiting to be sent: it is sent with this payment mode */
+export function setQueuedBillPayment(localId, mode) {
+  const ref = String(localId).slice(LOCAL_PREFIX.length)
+  const list = readAll()
+  const entry = list.find((b) => b.ref === ref)
+  if (!entry) return
+  entry.data = { ...entry.data, payment_mode: mode }
+  writeAll(list)
+}
+
 /** forget a waiting bill (the person deleted it) */
 export function dropQueuedBill(localId) {
   const ref = String(localId).slice(LOCAL_PREFIX.length)

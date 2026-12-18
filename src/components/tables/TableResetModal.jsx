@@ -1,8 +1,11 @@
 import { AlertTriangle, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { usePageScrollLock } from "../../hooks/usePageScrollLock"
 
 export function TableResetModal({ isOpen, onClose, onConfirm, tableName = "Table" }) {
   const { t } = useTranslation()
+
+  usePageScrollLock(isOpen)
 
   if (!isOpen) return null
 

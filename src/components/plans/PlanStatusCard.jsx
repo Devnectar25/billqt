@@ -31,6 +31,8 @@ export function PlanStatusCard({ onRenew, showButton = true }) {
   const ended = Boolean(ent.needs_plan) || days < 0
   const warn = ended || days <= 7
   const yearStart = ent.period_start ? new Date(ent.period_start) : null
+  // the other plans this account holds at the same time (the card shows the best one; access is their sum)
+  const others = (Array.isArray(ent.active_plans) ? ent.active_plans : []).filter((p) => p.tier !== ent.tier && p.expires_at)
 
   const history = ent.history === "year"
     ? t("planCard.historyYear", "Bill history for the whole plan year")
@@ -60,6 +62,11 @@ export function PlanStatusCard({ onRenew, showButton = true }) {
               : t("planCard.validUntil", "Valid until {{date}}", { date: fmtDate(ends, locale) })}
             {yearStart && !ended && <> · {t("planCard.yearFrom", "plan year from {{date}}", { date: fmtDate(yearStart, locale) })}</>}
           </span>
+          {!ended && others.length > 0 && (
+            <span className="plan-status-dates">
+              {t("planCard.alsoActive", "Also active")}: {others.map((p) => `${p.plan_name || p.tier} (${t("planCard.until", "until {{date}}", { date: fmtDate(new Date(p.expires_at), locale) })})`).join(", ")}
+            </span>
+          )}
         </div>
         <div className="plan-status-days">
           <Clock size={14} />

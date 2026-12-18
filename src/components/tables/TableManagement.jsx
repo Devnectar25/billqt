@@ -9,7 +9,8 @@ import {
   DollarSign,
   X,
   Sparkles,
-  BedDouble
+  Wallet,
+  CheckCheck
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../../lib/translator"
@@ -31,6 +32,7 @@ import {
 import { localMidnight, msUntilMidnight } from "../../lib/todayBills"
 import { isRoomShop } from "../../lib/roomLabels"
 import { TableCard } from "./TableCard"
+import { PendingBillModal } from "./PendingBillModal"
 import { TableBilling } from "./TableBilling"
 import { ManageTablesModal } from "./ManageTablesModal"
 import { TableSetupModal } from "./TableSetupModal"
@@ -48,7 +50,7 @@ export function TableManagement({
 }) {
   const { t } = useTranslation()
   const { formatNum } = useDbTranslation()
-  const { error: toastError } = useToast()
+  const { error: toastError, success: toastSuccess } = useToast()
 
   const [shop, setShop] = useState(() => initialShop || getCachedData("/shop") || {})
   const [tables, setTables] = useState(() => {
@@ -104,7 +106,8 @@ export function TableManagement({
       setSelectedTable(tbl)
     }, 200)
   }
-  const [activeFilter, setActiveFilter] = useState("all") // "all" | "available" | "occupied"
+  const [activeFilter, setActiveFilter] = useState("all") // "all" | "available" | "occupied" | "cleaning"
+  const [readying, setReadying] = useState(null) // the room or table being marked ready
   const [search, setSearch] = useState("")
   const [loading, setLoading] = useState(true)
   const [isManageModalOpen, setIsManageModalOpen] = useState(false)
@@ -152,6 +155,61 @@ export function TableManagement({
   }
 
   // Load tables from backend
+  // printed bills of a room or table that are not paid yet: Credit, without a khata customer, from the last 30 days.
+  // Their room or table is shown in amber with a Collect button until the money is taken (Cash / UPI).
+  const [pendingBills, setPendingBills] = useState([])
+  const [pendingView, setPendingView] = useState(null) // { place, bills, table }: the pending bill shown with its items
+  const loadPending = async () => {
+    const res = await call("/bills?payment_mode=Credit&is_saved=false&days_limit=30&limit=200", { noCache: true }).catch(() => null)
+    const list = Array.isArray(res?.bills) ? res.bills : Array.isArray(res) ? res : []
+    // a bill put on a customer's khata carries that customer's name: it is paid on the khata, not pending here
+    setPendingBills(list.filter((b) => b?.table_number && !b.customer_id && !String(b.customer_name || "").trim() && /^credit$/i.test(String(b.payment_mode || "").trim())))
+  }
+  // a room or table with a running order (the same test as its card)
+  const hasOrder = (tbl) => {
+    let items = tbl?.current_items
+    if (typeof items === "string") { try { items = JSON.parse(items) } catch (_) { items = [] } }
+    return tbl?.status === "OCCUPIED" || (Array.isArray(items) && items.length > 0)
+  }
+  const pendingFor = (tbl) => {
+    const names = [tbl.name, `Table ${tbl.table_number}`].filter(Boolean).map((n) => String(n).trim().toLowerCase())
+    const mine = pendingBills.filter((b) => names.includes(String(b.table_number).trim().toLowerCase()) || isTableMatch(tbl, b.table_number))
+    return mine.length ? { total: mine.reduce((s, b) => s + (Number(b.total) || 0), 0), bills: mine } : null
+  }
+  useEffect(() => {
+    if (!user) return undefined
+    loadPending()
+    // a bill printed, or its payment saved: the amber rooms follow
+    const refresh = () => setTimeout(loadPending, 400)
+    window.addEventListener("slipzo_bill_printed", refresh)
+    window.addEventListener("slipzo_bill_saved", refresh)
+    return () => {
+      window.removeEventListener("slipzo_bill_printed", refresh)
+      window.removeEventListener("slipzo_bill_saved", refresh)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id])
+
+  // a used room or table, cleaned: ready for the next guest again (saved on the server, so every device sees it)
+  const markReady = async (tbl) => {
+    const key = tbl.id || tbl.table_number
+    setReadying(key)
+    try {
+      await call(`/restaurant/tables/${encodeURIComponent(key)}/cleaning`, { method: "POST", body: JSON.stringify({ ready: true }) })
+      setTables((prev) => {
+        const updated = prev.map((x) => ((x.id || x.table_number) === key ? { ...x, needs_cleaning: false, cleaning_since: null } : x))
+        saveStoredTables(user, updated)
+        return updated
+      })
+      removeCachedData("/restaurant/tables")
+      toastSuccess(t("tables.markedReady", "{{name}} is ready", { name: getTableDisplayName(tbl, t, formatNum) }))
+    } catch (err) {
+      toastError(err?.detail || err?.message || t("tables.readyFailed", "Could not mark it ready. Please try again."))
+    } finally {
+      setReadying(null)
+    }
+  }
+
   const loadTables = async (bypassCache = false) => {
     try {
       const data = await call("/restaurant/tables", bypassCache ? { noCache: true } : {})
@@ -387,13 +445,16 @@ export function TableManagement({
     const totalCount = tables.length
     const occupied = tables.filter((t) => isTableOccupied(t))
     const occupiedCount = occupied.length
-    const availableCount = Math.max(0, totalCount - occupiedCount)
+    // used, not cleaned yet: neither occupied nor available
+    const notReadyCount = tables.filter((t) => !isTableOccupied(t) && t.needs_cleaning).length
+    const availableCount = Math.max(0, totalCount - occupiedCount - notReadyCount)
     const activeTotalRevenue = occupied.reduce((sum, t) => sum + saneAmount(t.total_amount), 0)
 
     return {
       totalCount,
       occupiedCount,
       availableCount,
+      notReadyCount,
       activeTotalRevenue
     }
   }, [tables])
@@ -404,8 +465,9 @@ export function TableManagement({
     return tables.filter((t) => {
       const isOcc = isTableOccupied(t)
       
-      if (activeFilter === "available" && isOcc) return false
+      if (activeFilter === "available" && (isOcc || t.needs_cleaning)) return false
       if (activeFilter === "occupied" && !isOcc) return false
+      if (activeFilter === "cleaning" && (isOcc || !t.needs_cleaning)) return false
 
       if (q) {
         const matchesName = (t.name || "").toLowerCase().includes(q)
@@ -443,52 +505,6 @@ export function TableManagement({
 
   return (
     <div className="tables-page-root fade-in">
-      {/* 1. Hero Section Banner */}
-      <section className="tables-hero-banner">
-        <div className="tables-hero-grid">
-          <div className="tables-hero-left">
-            {rooms ? (
-              <>
-                <span className="tables-eyebrow">
-                  <BedDouble size={13} /> {t("tables.roomEyebrow", "HOTEL ROOMS")}
-                </span>
-                <h1 className="tables-hero-heading">
-                  {t("tables.roomHeroPrefix", "Every room, ")}
-                  <span className="tables-hero-accent">{t("tables.roomHeroAccent", "one bill.")}</span>
-                </h1>
-                <p className="tables-hero-subtext">
-                  {t("tables.roomHeroSubtitle", "Open a room to add the room charge, food delivered to the room and services like laundry or pickup. Print one bill at check-out.")}
-                </p>
-              </>
-            ) : (
-              <>
-                <span className="tables-eyebrow">
-                  <Utensils size={13} /> {t("tables.eyebrow", "RESTAURANT BILLING")}
-                </span>
-                <h1 className="tables-hero-heading">
-                  {t("tables.heroTitlePrefix", "Tables that keep ")}
-                  <span className="tables-hero-accent">{t("tables.heroTitleAccent", "service fast.")}</span>
-                </h1>
-                <p className="tables-hero-subtext">
-                  {t("tables.heroSubtitle", "Select an open table to start adding items, manage live orders, and generate thermal receipts.")}
-                </p>
-              </>
-            )}
-          </div>
-
-          <div className="tables-hero-actions">
-            <button
-              type="button"
-              className="tables-manage-btn"
-              onClick={() => setIsManageModalOpen(true)}
-              title={t("tables.manageTables", "Manage Tables")}
-              aria-label={t("tables.manageTables", "Manage Tables")}
-            >
-              <Plus size={18} strokeWidth={2.25} />
-            </button>
-          </div>
-        </div>
-      </section>
 
       {/* 2. Live Metrics Strip (desktop web only; hidden in native app & mobile views) */}
       {!isNativeApp && (
@@ -586,7 +602,28 @@ export function TableManagement({
           >
             <span>{t("tables.filterOccupied", "Occupied")}</span>
           </button>
+
+          {metrics.notReadyCount > 0 && (
+            <button
+              type="button"
+              className={`table-filter-pill ${activeFilter === "cleaning" ? "active" : ""}`}
+              onClick={() => setActiveFilter("cleaning")}
+            >
+              <span>{t("tables.filterNotReady", "Not ready")} ({formatNum(metrics.notReadyCount)})</span>
+            </button>
+          )}
         </div>
+
+        {/* add or remove rooms / tables (used to be the + in the page banner) */}
+        <button
+          type="button"
+          className="tables-add-btn"
+          onClick={() => setIsManageModalOpen(true)}
+          title={t("tables.manageTables", "Manage Tables")}
+        >
+          <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
+          <span>{rooms ? t("tables.addRooms", "Add rooms") : t("tables.addTable", "Add Table")}</span>
+        </button>
       </section>
 
       {/* 4. Tables Grid */}
@@ -612,17 +649,56 @@ export function TableManagement({
         <div className={`tables-grid ${rooms ? "rooms-grid" : "floor-plan"}`}>
           {filteredTables.map((tbl) => {
             const tblKey = tbl.id || tbl.table_number
-            return (
+            const pending = pendingFor(tbl)
+            const card = (
               <TableCard
                 key={tblKey}
                 table={tbl}
                 isOpening={openingTableKey !== null && openingTableKey === String(tbl.id ?? tbl.table_number ?? "")}
-                onSelectTable={(selected) => openTable(selected)}
+                // a free room or table with an unpaid bill shows that bill (items, total, collect); otherwise it opens
+                onSelectTable={(selected) => (pending && !hasOrder(selected)
+                  ? setPendingView({ place: getTableDisplayName(selected, t, formatNum), bills: pending.bills, table: selected })
+                  : openTable(selected))}
                 asRoom={rooms}
+                pending={pending}
               />
+            )
+            const notReady = Boolean(tbl.needs_cleaning) && !hasOrder(tbl)
+            if (!pending && !notReady) return card
+            const place = getTableDisplayName(tbl, t, formatNum)
+            return (
+              <div key={tblKey} className={`tbl-pending-wrap ${rooms ? "room" : "table"}${pending && notReady ? " two" : ""}${hasOrder(tbl) ? " busy" : ""}`}>
+                {card}
+                {/* rooms: the buttons sit inside the card, at its bottom (TableManagement.css) */}
+                <div className="tbl-actions">
+                {pending && (
+                  <button type="button" className="tbl-collect" onClick={() => setPendingView({ place, bills: pending.bills, table: tbl })}>
+                    <Wallet size={14} aria-hidden="true" />
+                    {t("payPrompt.collect", "Collect {{amount}}", { amount: money(pending.total) })}
+                  </button>
+                )}
+                {notReady && (
+                  <button type="button" className="tbl-ready" onClick={() => markReady(tbl)} disabled={readying === tblKey}>
+                    <CheckCheck size={15} aria-hidden="true" />
+                    {readying === tblKey
+                      ? t("payPrompt.saving", "Saving...")
+                      : pending ? t("tables.markReadyShort", "Mark ready") : t("tables.markReady", "Cleaned, mark ready")}
+                  </button>
+                )}
+                </div>
+              </div>
             )
           })}
         </div>
+      )}
+
+      {pendingView && (
+        <PendingBillModal
+          place={pendingView.place}
+          bills={pendingView.bills}
+          onClose={() => setPendingView(null)}
+          onOpenRoom={() => { const tbl = pendingView.table; setPendingView(null); openTable(tbl) }}
+        />
       )}
 
       {/* Manage Tables Modal */}

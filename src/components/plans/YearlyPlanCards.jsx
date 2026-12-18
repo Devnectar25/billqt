@@ -32,12 +32,17 @@ const ICONS = { plan_a: Layers, plan_b: Zap, plan_c: Crown }
 const fmt = (n) => formatNumberByLang(Number(n).toLocaleString("en-IN"))
 
 export function YearlyPlanCards({ user, shop: shopProp, onPurchased, onNeedAuth, disabled = false }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n.language === "hi" ? "hi-IN" : i18n.language === "mr" ? "mr-IN" : "en-IN"
   const [plans, setPlans] = useState(null)
   const [error, setError] = useState("")
   const [buying, setBuying] = useState(null)
   const [shop, setShop] = useState(() => shopProp || getCachedData("/shop") || null)
   const current = getActivePlanDetails()?.entitlements || null
+  // every plan the account holds now (several can run together), each with its own end date
+  const held = current && !current.needs_plan
+    ? (Array.isArray(current.active_plans) && current.active_plans.length ? current.active_plans : [{ tier: current.tier, expires_at: current.expires_at }])
+    : []
 
   useEffect(() => {
     let alive = true
@@ -88,14 +93,16 @@ export function YearlyPlanCards({ user, shop: shopProp, onPurchased, onNeedAuth,
         const allowed = asList(plan.allowed_categories)
         const forShops = asList(plan.allowed_shop_types)
         const notForShop = Boolean(user) && allowed.length > 0 && Boolean(category) && !allowed.includes(category)
-        const isCurrent = current && current.tier === plan.tier && !current.needs_plan
+        const heldPlan = held.find((h) => h.tier === plan.tier)
+        const isCurrent = Boolean(heldPlan)
+        const heldUntil = heldPlan?.expires_at ? new Date(heldPlan.expires_at).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) : ""
         // only what the plan includes (a "No ..." line, e.g. "No khata", is left off the card)
         const features = asList(plan.features).filter((f) => !/^no\s/i.test(String(f).trim()))
         return (
           <article key={plan.id} className={`yp-card ${plan.is_popular ? "popular" : ""} ${notForShop ? "not-for-shop" : ""} ${isCurrent ? "current" : ""}`} data-testid={`yearly-plan-${plan.id}`}>
             <div className="yp-badges">
               {plan.is_popular && <span className="yp-badge popular"><Crown size={12} /> {t("plans.popular", "Most popular")}</span>}
-              {isCurrent && <span className="yp-badge current"><Check size={12} strokeWidth={3} /> {t("plans.current", "Your plan")}</span>}
+              {isCurrent && <span className="yp-badge current"><Check size={12} strokeWidth={3} /> {heldUntil ? t("plans.currentUntil", "Your plan · until {{date}}", { date: heldUntil }) : t("plans.current", "Your plan")}</span>}
             </div>
             <div className="yp-head">
               <span className="yp-icon"><Icon size={20} /></span>

@@ -1,0 +1,132 @@
+/* "Payment collected?" after a bill prints (PaymentCollectedPrompt.jsx): a centred card on wide screens, a bottom sheet on phones */
+.pcp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.45);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  overscroll-behavior: contain;
+  touch-action: none;
+  animation: pcp-fade 0.16s ease-out;
+}
+
+.pcp-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 1.6rem 1.4rem 1.3rem;
+  box-shadow: 0 30px 70px -20px rgba(15, 23, 42, 0.45);
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  animation: pcp-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pcp-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: #f1f5f9;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pcp-close:hover:not(:disabled) { background: #e2e8f0; color: #0f172a; }
+
+.pcp-head { text-align: center; }
+.pcp-eyebrow { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; color: #0284c7; }
+.pcp-head h2 { margin: 0.35rem 0 0.2rem; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; color: #0f172a; }
+.pcp-amount { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; color: #0369a1; font-variant-numeric: tabular-nums; }
+
+.pcp-q { margin: 1.1rem 0 0.6rem; font-size: 0.82rem; font-weight: 600; color: #64748b; text-align: center; }
+
+.pcp-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+.pcp-modes.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.pcp-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 84px;
+  border-radius: 16px;
+  border: 1.5px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.pcp-mode:hover:not(:disabled) { background: #e0f2fe; border-color: #0284c7; }
+.pcp-mode:active:not(:disabled) { transform: scale(0.97); }
+/* the mode already on the bill */
+.pcp-mode.on-bill { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+.pcp-mode.on-bill:hover:not(:disabled) { background: #0369a1; border-color: #0369a1; }
+
+.pcp-later {
+  margin-top: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  border: 1.5px dashed #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pcp-later:hover:not(:disabled) { border-color: #94a3b8; color: #0f172a; background: #f8fafc; }
+
+.pcp-mode:disabled, .pcp-later:disabled { cursor: default; opacity: 0.7; }
+
+@keyframes pcp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pcp-pop { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 600px) {
+  .pcp-backdrop { align-items: flex-end; padding: 0; }
+  .pcp-sheet {
+    max-width: none;
+    border-radius: 24px 24px 0 0;
+    padding: 1.5rem 1.15rem calc(1.2rem + env(safe-area-inset-bottom, 0px));
+    animation: pcp-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .pcp-mode { min-height: 78px; }
+}
+@keyframes pcp-up { from { transform: translateY(100%); } to { transform: none; } }
+
+/* the pending bill of a room or table, with its items (components/tables/PendingBillModal.jsx) */
+.pbm-sheet { max-width: 460px; display: flex; flex-direction: column; max-height: min(92vh, 760px); }
+.pbm-sheet > * { flex-shrink: 0; }
+.pbm-sheet > .pbm-bills { flex: 0 1 auto; margin-top: 0.9rem; overflow-y: auto; min-height: 0; border-top: 1px solid #eef2f6; overscroll-behavior: contain; touch-action: pan-y; }
+.pbm-bill { padding: 0.75rem 0; border-bottom: 1px solid #eef2f6; }
+.pbm-meta { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.74rem; font-weight: 600; color: #64748b; margin-bottom: 0.45rem; }
+.pbm-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.pbm-items li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name amt" "qty amt"; column-gap: 0.75rem; align-items: center; }
+.pbm-name { grid-area: name; font-size: 0.9rem; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; }
+.pbm-qty { grid-area: qty; font-size: 0.76rem; color: #64748b; }
+.pbm-amt { grid-area: amt; font-size: 0.9rem; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+.pbm-row { display: flex; justify-content: space-between; margin-top: 0.5rem; font-size: 0.82rem; color: #475569; }
+.pbm-loading { margin: 0.3rem 0; font-size: 0.82rem; color: #94a3b8; }
+.pbm-total { display: flex; align-items: baseline; justify-content: space-between; padding: 0.8rem 0 0.1rem; }
+.pbm-total span { font-size: 0.85rem; font-weight: 600; color: #475569; }
+.pbm-total strong { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; color: #0369a1; font-variant-numeric: tabular-nums; }
+.pbm-sheet .pcp-q { margin-top: 0.6rem; }
+@media (max-width: 600px) { .pbm-sheet { max-height: 88vh; } }
