@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Check, Crown, Layers, Zap, ArrowRight, ArrowLeft, ShieldCheck, CalendarDays, Printer } from "lucide-react"
 import { ButtonLoader, Spinner } from "./common/Skeleton"
-import { startPrintPurchase, resumePendingPurchase, getPendingPayment } from "../lib/buyPrints"
+import { startPrintPurchase, resumePendingPurchase, hasUnfinishedPayment } from "../lib/buyPrints"
 import { call, formatNumberByLang } from "../lib/utils"
 import { usePageScrollLock } from "../hooks/usePageScrollLock"
 import "../styles/PlanGate.css"
@@ -134,7 +134,7 @@ export function PlanGate({ user, shopName, onPurchased, onBack, renew = false })
 
   // A payment that was made earlier but never confirmed (server not ready, connection lost) is finished here, with no second charge
   useEffect(() => {
-    if (!getPendingPayment(user)) return
+    if (!hasUnfinishedPayment(user)) return
     resumePendingPurchase({
       user,
       onActivated: (updated) => { if (updated) onPurchased?.(updated) },
