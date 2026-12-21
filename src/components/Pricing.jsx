@@ -9,7 +9,7 @@ import { ButtonLoader } from "./common/Skeleton"
 import { PLANS_ENABLED } from "../lib/features"
 import { YearlyPlanCards } from "./plans/YearlyPlanCards"
 import { PlanStatusCard } from "./plans/PlanStatusCard"
-import { startPrintPurchase, resumePendingPurchase, getPendingPayment } from "../lib/buyPrints"
+import { startPrintPurchase, resumePendingPurchase, hasUnfinishedPayment } from "../lib/buyPrints"
 import { translatePlanName } from "../lib/apiMessages"
 import { 
   getActivePlanDetails, syncUserQuota, call, 
@@ -61,7 +61,7 @@ export function Pricing({ setView, setShowAuth, user }) {
 
   // Finish a payment that was made earlier but never confirmed, with no second charge
   useEffect(() => {
-    if (!user || !getPendingPayment(user)) return
+    if (!user || !hasUnfinishedPayment(user)) return
     resumePendingPurchase({ user, onActivated: (updated) => { if (updated) setActivePlan(updated) } })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

@@ -39,6 +39,87 @@ export const getPendingPayment = (user) => {
   return null
 }
 
+// ---- the order whose payment screen was opened last. A payment by QR code or in a UPI app can go through without
+// Razorpay's window ever telling this page (window closed, phone switched apps, connection lost), so the server is asked
+// about the order itself: while the window is open (watchOrder), before another payment, and when the app opens again.
+const OPEN_ORDER_KEY = "slipzo_open_order"
+const OPEN_ORDER_DAYS = 7
+const saveOpenOrder = (order) => {
+  try { localStorage.setItem(OPEN_ORDER_KEY, JSON.stringify({ ...order, savedAt: Date.now() })) } catch (_) { /* storage can be unavailable */ }
+}
+const clearOpenOrder = (orderId) => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(OPEN_ORDER_KEY) || "null")
+    if (!raw || raw.orderId === orderId) localStorage.removeItem(OPEN_ORDER_KEY)
+  } catch (_) { /* ignore */ }
+}
+const getOpenOrder = (user) => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(OPEN_ORDER_KEY) || "null")
+    if (raw?.orderId && user?.id && raw.userId === user.id && Date.now() - raw.savedAt < OPEN_ORDER_DAYS * 86400000) return raw
+  } catch (_) { /* ignore */ }
+  return null
+}
+/** a payment is waiting to be confirmed, or a payment screen was opened and its result is not known */
+export const hasUnfinishedPayment = (user) => Boolean(getPendingPayment(user) || getOpenOrder(user))
+
+// { paid, payment_id, recorded, failed_reason }, or null when it could not be asked
+const askOrder = (orderId) => call(`/subscriptions/order/${orderId}/status`, { noCache: true }).catch(() => null)
+
+// The order opened earlier turns out to be paid: it becomes a payment to confirm. null when there is nothing to finish.
+async function recoverOpenOrder(user) {
+  const open = getOpenOrder(user)
+  if (!open || user?.staff_of) return null
+  const status = await askOrder(open.orderId)
+  if (!status) return null
+  if (status.recorded) { clearOpenOrder(open.orderId); return null }
+  if (!status.paid) return null
+  const { savedAt, ...rest } = open
+  const pending = { ...rest, paymentId: status.payment_id, signature: "" }
+  savePending(pending)
+  clearOpenOrder(open.orderId)
+  return pending
+}
+
+// Asks about an order every few seconds, and at once when the person comes back to this page from their UPI app
+const WATCH_MS = 15 * 60 * 1000
+let stopWatching = null
+function watchOrder(orderId, onPaid, forMs = WATCH_MS) {
+  stopWatching?.()
+  const EVERY = 5000
+  let until = Date.now() + forMs
+  let timer = null
+  let asking = false
+  let stopped = false
+  const stop = () => {
+    stopped = true
+    clearTimeout(timer)
+    document.removeEventListener("visibilitychange", onVisible)
+    if (stopWatching === stop) stopWatching = null
+  }
+  const check = async () => {
+    if (stopped || asking) return null
+    clearTimeout(timer)
+    let status = null
+    if (!document.hidden) {
+      asking = true
+      status = await askOrder(orderId)
+      asking = false
+    }
+    if (stopped) return status
+    if (status?.paid) { stop(); onPaid(status); return status }
+    if (Date.now() > until) stop()
+    else timer = setTimeout(check, EVERY)
+    return status
+  }
+  const onVisible = () => { if (!document.hidden) check() }
+  document.addEventListener("visibilitychange", onVisible)
+  timer = setTimeout(check, EVERY)
+  stopWatching = stop
+  // the window was closed: a UPI payment can still arrive for a short while
+  return { stop, check, windDown: () => { until = Math.min(until, Date.now() + 3 * 60 * 1000) } }
+}
+
 // The credit count as the server has it now (old prints + every pack bought), saved for every screen
 async function freshQuota(userKey, quota) {
   if (quota) return syncUserQuota(quota, userKey)
@@ -48,6 +129,9 @@ async function freshQuota(userKey, quota) {
   } catch (_) { /* keep what is shown */ }
   return null
 }
+
+// Payments already confirmed on this page, so a late second report of one does not show its success message again
+const confirmedHere = new Set()
 
 // Asks our server to confirm the payment with Razorpay and add the prints. Nothing is added unless the server says yes.
 async function confirmPurchase(pending, user) {
@@ -81,6 +165,7 @@ async function confirmPurchase(pending, user) {
       updated = activatePlan(planName, printCount, userKey)
     }
     clearPending(paymentId)
+    confirmedHere.add(paymentId)
     return { ok: true, subRes, updated }
   } catch (err) {
     // "already used" can mean an earlier try did go through but its answer never reached us: look before giving up
@@ -93,6 +178,7 @@ async function confirmPurchase(pending, user) {
           if (!updated) updated = await freshQuota(userKey, mine.quota)
           if (!updated) updated = activatePlan(planName, printCount, userKey)
           clearPending(paymentId)
+          confirmedHere.add(paymentId)
           return { ok: true, alreadyDone: true, subRes: mine, updated }
         }
         // The server has this payment saved, but not for this account: asking again can never change that
@@ -323,8 +409,15 @@ const firstNotice = (paymentId) => {
  * Runs when a page opens, so it works quietly in the background: nobody pressed anything, and nothing blocks the page.
  */
 export async function resumePendingPurchase({ user, onActivated, onDone }) {
-  const pending = getPendingPayment(user)
-  if (!pending || !user || user.staff_of) return false
+  if (!user || user.staff_of) return false
+  const pending = getPendingPayment(user) || await recoverOpenOrder(user)
+  if (!pending) {
+    // The page was opened again while the payment is still on its way (QR code scanned, not approved yet): keep asking
+    const open = getOpenOrder(user)
+    const left = open ? open.savedAt + WATCH_MS - Date.now() : 0
+    if (left > 0) watchOrder(open.orderId, () => resumePendingPurchase({ user, onActivated, onDone }), left)
+    return false
+  }
 
   const result = await oncePerPayment(pending.paymentId, () => confirmPurchase(pending, user))
   if (!result) return false
@@ -410,6 +503,15 @@ async function startNativePurchase({ planId, planName, amountInRupees, printCoun
     return false
   }
 
+  const openOrder = {
+    orderId: order.order_id,
+    keyMode: String(order.key_id).startsWith("rzp_test_") ? "test" : "live",
+    planId: planId || null, planName, amountInRupees, printCount,
+    ...(validity ? { validity } : {}),
+    userId: user?.id || null
+  }
+  saveOpenOrder(openOrder)
+
   // 2. Razorpay's native payment screen
   let reply
   try {
@@ -427,6 +529,12 @@ async function startNativePurchase({ planId, planName, amountInRupees, printCoun
     if (/not implemented|unimplemented/i.test(String(err?.message || err?.code || err))) {
       console.warn("Native Razorpay plugin is not available in this build, using the web checkout:", err)
       return null
+    }
+    // the screen can close with an error although the UPI app did pay
+    const late = await recoverOpenOrder(user)
+    if (late) {
+      await confirmWithRetry(late, user, { onActivated, onDone })
+      return true
     }
     const info = readNativeError(err)
     const text = String(info.description || info.reason || "")
@@ -468,6 +576,7 @@ async function startNativePurchase({ planId, planName, amountInRupees, printCoun
     userId: user?.id || null
   }
   savePending(pending)
+  clearOpenOrder(order.order_id)
   await confirmWithRetry(pending, user, { onActivated, onDone })
   return true
 }
@@ -491,6 +600,14 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
       confirmButtonColor: "#0284c7"
     })
     return false
+  }
+
+  stopWatching?.()
+  // An earlier payment that did go through but never reached us is finished first, so nobody pays twice
+  const earlier = await recoverOpenOrder(user)
+  if (earlier) {
+    await confirmWithRetry(earlier, user, { onActivated, onDone })
+    return true
   }
 
   // In the Android app Razorpay's native payment screen is used; the web checkout below is for browsers
@@ -564,6 +681,30 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
     return false
   }
 
+  const purchase = {
+    keyMode: String(razorpayKey).startsWith("rzp_test_") ? "test" : "live",
+    planId: planId || null,
+    planName,
+    amountInRupees,
+    printCount,
+    ...(validity ? { validity } : {}),
+    userId: user?.id || null
+  }
+  // The payment went through. Razorpay's window and the server's answer about the order can both say so: the first counts.
+  let settled = false
+  let watcher = null
+  let declinedShown = false
+  const settle = async (paymentId, extra = {}) => {
+    if (settled || confirmedHere.has(paymentId)) return
+    settled = true
+    watcher?.stop()
+    const pending = { paymentId, ...purchase, ...extra }
+    // Written down before the server is asked, so a failed or interrupted confirmation can be finished later
+    savePending(pending)
+    if (orderId) clearOpenOrder(orderId)
+    await confirmWithRetry(pending, user, { onActivated, onDone })
+  }
+
   const options = {
     key: razorpayKey,
     amount: orderAmount, // Amount in paise
@@ -587,27 +728,26 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
     },
     handler: async function (response) {
       console.log("💳 Razorpay Payment Success:", response.razorpay_payment_id)
-      const pending = {
-        paymentId: response.razorpay_payment_id || `PAY_${Date.now()}`,
-        keyMode: String(razorpayKey).startsWith("rzp_test_") ? "test" : "live",
-        ...(response.razorpay_order_id || orderId ? {
-          orderId: response.razorpay_order_id || orderId,
-          signature: response.razorpay_signature || ""
-        } : {}),
-        planId: planId || null,
-        planName,
-        amountInRupees,
-        printCount,
-        ...(validity ? { validity } : {}),
-        userId: user?.id || null
-      }
-      // Written down before the server is asked, so a failed or interrupted confirmation can be finished later
-      savePending(pending)
-      await confirmWithRetry(pending, user, { onActivated, onDone })
+      await settle(response.razorpay_payment_id || `PAY_${Date.now()}`, response.razorpay_order_id || orderId ? {
+        orderId: response.razorpay_order_id || orderId,
+        signature: response.razorpay_signature || ""
+      } : {})
     },
     modal: {
       ondismiss: function () {
         console.log("Razorpay modal closed")
+        if (settled || !watcher) return
+        watcher.windDown()
+        // closed without a result: say why it was not paid when Razorpay knows (paid meanwhile: the watcher finishes it)
+        watcher.check().then((status) => {
+          if (settled || declinedShown || !status || status.paid || !status.failed_reason) return
+          Swal.fire({
+            title: tr("pay.declined", "Payment Declined"),
+            text: status.failed_reason,
+            icon: "error",
+            confirmButtonColor: "#ef4444"
+          })
+        })
       }
     }
   }
@@ -615,6 +755,7 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
   try {
     const rzp = new window.Razorpay(options)
     rzp.on("payment.failed", function (response) {
+      declinedShown = true
       Swal.fire({
         title: tr("pay.declined", "Payment Declined"),
         text: response.error?.description || tr("pay.declinedText", "Transaction failed or was declined."),
@@ -623,6 +764,17 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
       })
     })
     rzp.open()
+    if (orderId) {
+      saveOpenOrder({ orderId, ...purchase })
+      watcher = watchOrder(orderId, (status) => {
+        // Razorpay's window normally says so itself a moment later; it is closed only when it does not
+        setTimeout(() => {
+          if (settled) return
+          settle(status.payment_id, { orderId, signature: "" })
+          try { rzp.close() } catch (_) { /* already closed */ }
+        }, 4000)
+      })
+    }
     return true
   } catch (err) {
     console.error("Razorpay launch error:", err)

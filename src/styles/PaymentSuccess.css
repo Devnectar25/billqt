@@ -222,6 +222,9 @@
   width: min(100%, 400px);
   animation: paIn 0.55s cubic-bezier(0.16, 1.3, 0.3, 1) both !important;
 }
+/* Closing needs its own animation: SweetAlert2 removes a popup only when a closing animation has ended. With paIn still
+   on it nothing new played, so "Start billing" did nothing and the popup stayed in front of the shop setup. */
+.pa-popup.swal2-popup.swal2-hide { animation: paOut 0.18s ease-in both !important; }
 
 /* top: deep blue night with moving light, the crown badge and the burst */
 .pa-hero {
@@ -441,6 +444,8 @@
 }
 
 @keyframes paIn { from { transform: translateY(24px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes paFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes paOut { from { transform: none; opacity: 1; } to { transform: scale(0.96); opacity: 0; } }
 @keyframes paPop { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes paRise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes paSpin { to { transform: rotate(360deg); } }
@@ -469,4 +474,6 @@
   .pa-popup.swal2-popup, .pa-badge, .pa-tick, .pa-title, .pa-plan, .pa-ticket, .pa-popup .pa-cta,
   .pa-ring, .pa-pulse, .pa-core svg, .pa-meter i, .pa-aurora span, .pa-sparkles b { animation: none !important; }
   .pa-burst, .pa-pulse, .pa-sparkles { display: none; }
+  /* never "none" here: without a closing animation the popup would not close (see .swal2-hide above). Only a fade. */
+  .pa-popup.swal2-popup.swal2-hide { animation-name: paFadeOut !important; }
 }
