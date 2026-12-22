@@ -33,6 +33,7 @@ import {
   Split,
   ArrowLeft,
   LayoutTemplate,
+  MessageSquareText,
   History,
   Package,
   Crown
@@ -45,7 +46,7 @@ const PAYMENT_MODE_ICONS = { Cash: Banknote, UPI: QrCode, Card: CreditCard, Cred
 import { useTranslation } from "react-i18next"
 import { useDbTranslation } from "../lib/translator"
 import { SUPPORTED_LANGUAGES, changeAppLanguage } from "../i18n/i18n"
-import { call, getCachedData, setCachedData, getActivePlanDetails, getCurrentUserKey, findTemplateMatch, isHotelRestaurant, getDateLocale, isNativeApp } from "../lib/utils"
+import { call, getCachedData, setCachedData, getActivePlanDetails, getCurrentUserKey, findTemplateMatch, isHotelRestaurant, getDateLocale, isNativeApp, receiptFooter, MAX_RECEIPT_FOOTER, formatNumberByLang } from "../lib/utils"
 import { useToast } from "./common/Toast"
 import { BUILTIN_TEMPLATES } from "./Templates"
 import { RealisticReceiptView } from "./RealisticReceiptView"
@@ -200,6 +201,7 @@ export function Shop({ user, setView } = {}) {
       default_payment_mode: data ? shopDefaultPaymentMode(data) : "Cash",
       split_payment: shopSplitPayment(data) ? 1 : 0,
       upi_id: data?.upi_id || "",
+      receipt_footer: data?.receipt_footer || "",
     }
   })
 
@@ -399,6 +401,7 @@ export function Shop({ user, setView } = {}) {
             default_payment_mode: shopDefaultPaymentMode(data),
             split_payment: shopSplitPayment(data) ? 1 : 0,
             upi_id: data.upi_id || "",
+            receipt_footer: data.receipt_footer || "",
           }
           setShop(loadedShop)
           setCachedData("/shop", loadedShop)
@@ -437,9 +440,11 @@ export function Shop({ user, setView } = {}) {
       sessionStorage.removeItem("slipzo_focus_target")
 
       const tryScroll = (attempts = 0) => {
-        const inputEl = document.getElementById("shop-upi-id")
-        const sectionEl = document.getElementById(targetId) || document.getElementById("payment-modes-section")
-        const targetEl = (targetId === "shop-upi-id" && inputEl) ? inputEl : (inputEl || sectionEl)
+        // payment modes: the UPI ID box itself; app settings (the Language item of the menu): the language field
+        const wanted = targetId === "payment-modes-section" || targetId === "shop-upi-id"
+          ? ["shop-upi-id", "payment-modes-section"]
+          : targetId === "app-settings-section" ? ["app-language-field", targetId] : [targetId]
+        const targetEl = wanted.map((id) => document.getElementById(id)).find(Boolean)
 
         if (targetEl) {
           targetEl.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -455,7 +460,7 @@ export function Shop({ user, setView } = {}) {
           }
           targetEl.classList.add("sp-field-flash")
           setTimeout(() => targetEl.classList.remove("sp-field-flash"), 2200)
-        } else if (attempts < 5) {
+        } else if (attempts < 40) {
           setTimeout(() => tryScroll(attempts + 1), 120)
         }
       }
@@ -467,11 +472,12 @@ export function Shop({ user, setView } = {}) {
       handleScrollTarget()
     }
 
+    const goToAppSettings = () => handleScrollTarget({ detail: "app-settings-section" })
     window.addEventListener("slipzo-scroll-to-target", handleScrollTarget)
-    window.addEventListener("slipzo-scroll-to-app-settings", () => handleScrollTarget({ detail: "app-settings-section" }))
+    window.addEventListener("slipzo-scroll-to-app-settings", goToAppSettings)
     return () => {
       window.removeEventListener("slipzo-scroll-to-target", handleScrollTarget)
-      window.removeEventListener("slipzo-scroll-to-app-settings", () => handleScrollTarget({ detail: "app-settings-section" }))
+      window.removeEventListener("slipzo-scroll-to-app-settings", goToAppSettings)
     }
   }, [])
 
@@ -599,7 +605,8 @@ export function Shop({ user, setView } = {}) {
       invoice_sequence: shop.invoice_sequence && !isNaN(Number(shop.invoice_sequence)) && Number(shop.invoice_sequence) >= 1 ? Number(shop.invoice_sequence) : 1,
       gstin: (shop.gstin || "").trim().toUpperCase(),
       gst_enabled: shop.gst_enabled ? 1 : 0,
-      gst_on_bill: shop.gst_enabled && shop.gst_on_bill ? 1 : 0
+      gst_on_bill: shop.gst_enabled && shop.gst_on_bill ? 1 : 0,
+      receipt_footer: (shop.receipt_footer || "").replace(/\s+/g, " ").trim()
     }
 
     setTouched({
@@ -767,10 +774,10 @@ export function Shop({ user, setView } = {}) {
         tax: receiptMath.tax,
         total: receiptMath.total,
         payment: "CASH",
-        footer: matched.footer || "Thank you for shopping with us!"
+        ...receiptFooter(shop, matched.footer)
       }
     }
-  }, [templates, shop.default_template_id, shop.name, shop.address, shop.phone, shop.gstin, shop.gst_on_bill, liveInvoicePreview, receiptMath])
+  }, [templates, shop.default_template_id, shop.name, shop.address, shop.phone, shop.gstin, shop.gst_on_bill, shop.receipt_footer, liveInvoicePreview, receiptMath])
 
   // Workers do not manage the owner's settings
   if (user?.staff_of) {
@@ -1811,7 +1818,7 @@ export function Shop({ user, setView } = {}) {
               </div>
             </div>
 
-            <div className="sp-field-group">
+            <div className="sp-field-group" id="app-language-field">
               <label className="sp-label">{t("profile.languageTitle", "App Language")}</label>
               <SelectMenu
                 icon={Globe}
@@ -1866,6 +1873,28 @@ export function Shop({ user, setView } = {}) {
                 }))}
               />
               <span className="sp-helper-text">{t("profile.templateHelper", "Layout loaded by default when creating bills")}</span>
+            </div>
+
+            <div className="sp-field-group full-width" style={{ marginBottom: "1rem" }}>
+              <label className="sp-label" htmlFor="shop-bill-message">{t("profile.billMessage", "Message at the bottom of bills")}</label>
+              <div className="sp-textarea-wrap">
+                <MessageSquareText size={16} className="sp-textarea-icon" />
+                <textarea
+                  id="shop-bill-message"
+                  data-testid="shop-bill-message"
+                  rows={2}
+                  maxLength={MAX_RECEIPT_FOOTER}
+                  placeholder={tDb(selectedTemplate?.footer || "Thank you for shopping with us! Please come again.")}
+                  value={shop.receipt_footer || ""}
+                  onChange={(e) => handleChange("receipt_footer", e.target.value)}
+                  className="sp-textarea"
+                  style={{ paddingRight: "0.85rem" }}
+                />
+              </div>
+              <span className="sp-helper-text" style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem" }}>
+                <span>{t("profile.billMessageHelper", "Leave it empty to use the template's own message.")}</span>
+                <span style={{ flexShrink: 0 }}>{formatNumberByLang(String((shop.receipt_footer || "").length), i18n.language)}/{formatNumberByLang(String(MAX_RECEIPT_FOOTER), i18n.language)}</span>
+              </span>
             </div>
 
             <div className="sp-receipt-wrapper">

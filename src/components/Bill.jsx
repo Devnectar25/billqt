@@ -70,7 +70,8 @@ import {
   formatQty,
   invalidateApiCache,
   updateItemStockInStorageAndCache,
-  hasKhataBook
+  hasKhataBook,
+  receiptFooter
 } from "../lib/utils"
 import { StockBadge, StockModal } from "./common/StockModal"
 import { Spinner } from "./common/Skeleton"
@@ -1641,7 +1642,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
       templateId: matched.templateId,
       name: matched.name,
       width: templateWidth,
-      footer: activeTemplate?.footer || shop?.receipt_footer || "Thank you for shopping with us! Please come again.",
+      footer: receiptFooter(shop, activeTemplate?.footer).footer,
       previewData: {
         shopName: shop?.name || "Shop Receipt",
         // the shop's logo at the top of the receipt (from the shop profile)
@@ -1663,7 +1664,7 @@ export function Bill({ user, requireAuth, setView, setSelectedBillId, shop: init
         total: Number(total || 0),
         payment: paymentModeValue || "Cash",
         upiId: shop?.upi_id || "",
-        footer: activeTemplate?.footer || shop?.receipt_footer || "Thank you for shopping with us! Please come again."
+        ...receiptFooter(shop, activeTemplate?.footer)
       }
     }
   }, [templates, selectedId, activeTemplate, items, shop, customBillNumber, subtotal, discountAmount, discountType, total, payment, split, lang, showGst, gstData, paperSize])

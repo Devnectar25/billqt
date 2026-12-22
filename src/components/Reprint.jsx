@@ -14,7 +14,8 @@ import {
   removeCachedData,
   invalidateApiCache,
   resetSingleStoredTable,
-  getCachedData
+  getCachedData,
+  receiptFooter
 } from "../lib/utils"
 import { printReceiptElement } from "../lib/printReceipt"
 import { usePrinter } from "../hooks/usePrinter"
@@ -159,7 +160,7 @@ export function Reprint({ billId, setView, requireAuth, user }) {
       templateId: matched.templateId,
       name: bill.template_name || matched.name,
       width: printFormat === "a4" ? "a4" : (printFormat === "55mm" ? "55mm" : "80mm"),
-      footer: bill.footer || matched.footer || "Thank you for shopping with us! Please come again.",
+      footer: receiptFooter(getCachedData("/shop"), bill.footer || matched.footer).footer,
       previewData: {
         shopName: bill.shop_name || "BillQT Mart",
         // the shop's logo at the top of the receipt (from the shop profile)
@@ -180,7 +181,7 @@ export function Reprint({ billId, setView, requireAuth, user }) {
         total: Number(bill.total || (Number(bill.subtotal || 0) - Number(bill.discount || 0))),
         payment: bill.payment_mode || "Cash",
         upiId: bill.upi_id || (getCachedData("/shop") || {}).upi_id || "",
-        footer: bill.footer || matched.footer || "Thank you for shopping with us! Please come again."
+        ...receiptFooter(getCachedData("/shop"), bill.footer || matched.footer)
       }
     }
   }, [bill, printFormat, lang])

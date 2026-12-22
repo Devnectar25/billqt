@@ -61,6 +61,7 @@ export function RealisticReceiptView({ template }) {
   }
 
   const items = Array.isArray(data.items) ? data.items : []
+  const footerText = data.footerIsCustom ? data.footer : tDb(data.footer)
   // "UPI", or a split shown as "Cash ₹2,000 + UPI ₹3,000" (long: allowed to wrap)
   const payText = paymentLabel(data.payment, { tr: tDb })
   const payWrap = parseSplitPayment(data.payment) ? { whiteSpace: "normal", textAlign: "right" } : { whiteSpace: "nowrap" }
@@ -223,7 +224,7 @@ export function RealisticReceiptView({ template }) {
 
           {/* Footer Note with safe bottom clearance */}
           <p className="receipt-thanks" style={{ textAlign: "center", fontSize: "0.78rem", color: "#334155", fontWeight: 600, marginTop: "0.45rem", marginBottom: "0.6rem", paddingBottom: "0.4rem", fontStyle: "italic", lineHeight: 1.35, wordBreak: "break-word" }}>
-            {tDb(data.footer)}
+            {footerText}
           </p>
         </div>
         <div className="receipt-paper-bottom" />
@@ -323,7 +324,7 @@ export function RealisticReceiptView({ template }) {
 
           {/* Policy / Footer Note */}
           <div className="classic-policy-footer" style={{ textAlign: "center", fontSize: "0.78rem", fontWeight: 600, color: "#334155", borderTop: "1px dashed #cbd5e1", paddingTop: "0.35rem", marginTop: "0.35rem", marginBottom: "0.6rem", paddingBottom: "0.4rem" }}>
-            <p style={{ margin: 0, wordBreak: "break-word" }}>{tDb(data.footer)}</p>
+            <p style={{ margin: 0, wordBreak: "break-word" }}>{footerText}</p>
           </div>
         </div>
         <div className="receipt-paper-bottom" />
@@ -411,7 +412,7 @@ export function RealisticReceiptView({ template }) {
           {/* Footer Note */}
           <div className="receipt-footer" style={{ borderTop: "1px dashed #cbd5e1", paddingTop: "0.4rem", marginTop: "0.4rem", marginBottom: "0.6rem", paddingBottom: "0.4rem", textAlign: "center" }}>
             <p className="receipt-thanks" style={{ fontSize: "0.78rem", fontWeight: 600, color: "#334155", margin: 0, wordBreak: "break-word" }}>
-              {tDb(data.footer)}
+              {footerText}
             </p>
           </div>
         </div>
@@ -506,7 +507,7 @@ export function RealisticReceiptView({ template }) {
 
           {/* Footer Note */}
           <div className="receipt-thanks" style={{ textAlign: "center", fontSize: "0.78rem", fontWeight: 600, color: "#1e293b", margin: "0.35rem 0 0.6rem", paddingBottom: "0.4rem", wordBreak: "break-word" }}>
-            {tDb(data.footer)}
+            {footerText}
           </div>
 
           <div className="eco-sawtooth-bottom" />
@@ -592,7 +593,7 @@ export function RealisticReceiptView({ template }) {
               {lbl("PAID VIA", "द्वारे भरले", "द्वारा भुगतान")} {String(payText || "UPI").toUpperCase()}
             </span>
             <p className="receipt-thanks" style={{ fontSize: "0.78rem", fontWeight: 600, color: "#334155", marginTop: "0.45rem", marginBottom: "0.6rem", paddingBottom: "0.4rem", lineHeight: 1.35, wordBreak: "break-word" }}>
-              {tDb(data.footer)}
+              {footerText}
             </p>
           </div>
         </div>
@@ -690,7 +691,7 @@ export function RealisticReceiptView({ template }) {
 
           {/* Footer Note */}
           <p className="receipt-thanks" style={{ fontSize: "0.78rem", fontWeight: 600, color: "#334155", marginTop: "0.35rem", marginBottom: "0.6rem", paddingBottom: "0.4rem", textAlign: "center", lineHeight: 1.35, borderTop: "1px dashed #cbd5e1", paddingTop: "0.35rem", wordBreak: "break-word" }}>
-            {tDb(data.footer)}
+            {footerText}
           </p>
         </div>
         <div className="receipt-paper-bottom" />
@@ -724,7 +725,7 @@ export function RealisticReceiptView({ template }) {
           <span>{lbl("Total", "एकूण", "कुल")}</span>
           <span>{money(data.total)}</span>
         </div>
-        <p className="receipt-thanks" style={{ textAlign: "center", fontSize: "0.78rem", fontWeight: 600, color: "#334155", marginTop: "0.4rem", marginBottom: "0.6rem", paddingBottom: "0.4rem", wordBreak: "break-word" }}>{tDb(data.footer)}</p>
+        <p className="receipt-thanks" style={{ textAlign: "center", fontSize: "0.78rem", fontWeight: 600, color: "#334155", marginTop: "0.4rem", marginBottom: "0.6rem", paddingBottom: "0.4rem", wordBreak: "break-word" }}>{footerText}</p>
       </div>
       <div className="receipt-paper-bottom" />
     </div>

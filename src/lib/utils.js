@@ -1283,6 +1283,14 @@ export function cleanTextString(text) {
   return cleanTextLines(text).join(', ')
 }
 
+// The last line of a bill: the shop's own message (Shop Profile) when it wrote one, else the receipt template's.
+// footerIsCustom: the owner's own words are printed exactly as typed, never translated.
+export const MAX_RECEIPT_FOOTER = 120
+export function receiptFooter(shop, templateFooter, fallback = "Thank you for shopping with us! Please come again.") {
+  const own = String(shop?.receipt_footer || "").replace(/\s+/g, " ").trim()
+  return own ? { footer: own, footerIsCustom: true } : { footer: templateFooter || fallback, footerIsCustom: false }
+}
+
 export function findTemplateMatch(templatesList, targetId) {
   if (!Array.isArray(templatesList) || templatesList.length === 0 || !targetId) return null
   const targetStr = String(targetId).trim().toLowerCase()

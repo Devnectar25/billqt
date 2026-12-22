@@ -84,7 +84,7 @@ async function recoverOpenOrder(user) {
 // Asks about an order every few seconds, and at once when the person comes back to this page from their UPI app
 const WATCH_MS = 15 * 60 * 1000
 let stopWatching = null
-function watchOrder(orderId, onPaid, forMs = WATCH_MS) {
+function watchOrder(orderId, onPaid, forMs = WATCH_MS, onUnpaid = null) {
   stopWatching?.()
   const EVERY = 5000
   let until = Date.now() + forMs
@@ -108,6 +108,8 @@ function watchOrder(orderId, onPaid, forMs = WATCH_MS) {
     }
     if (stopped) return status
     if (status?.paid) { stop(); onPaid(status); return status }
+    if (status) onUnpaid?.(status)
+    if (stopped) return status
     if (Date.now() > until) stop()
     else timer = setTimeout(check, EVERY)
     return status
@@ -694,6 +696,15 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
   let settled = false
   let watcher = null
   let declinedShown = false
+  const showDeclined = (reason) => {
+    declinedShown = true
+    Swal.fire({
+      title: tr("pay.declined", "Payment Declined"),
+      text: reason || tr("pay.declinedText", "Transaction failed or was declined."),
+      icon: "error",
+      confirmButtonColor: "#ef4444"
+    })
+  }
   const settle = async (paymentId, extra = {}) => {
     if (settled || confirmedHere.has(paymentId)) return
     settled = true
@@ -741,12 +752,7 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
         // closed without a result: say why it was not paid when Razorpay knows (paid meanwhile: the watcher finishes it)
         watcher.check().then((status) => {
           if (settled || declinedShown || !status || status.paid || !status.failed_reason) return
-          Swal.fire({
-            title: tr("pay.declined", "Payment Declined"),
-            text: status.failed_reason,
-            icon: "error",
-            confirmButtonColor: "#ef4444"
-          })
+          showDeclined(status.failed_reason)
         })
       }
     }
@@ -755,13 +761,7 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
   try {
     const rzp = new window.Razorpay(options)
     rzp.on("payment.failed", function (response) {
-      declinedShown = true
-      Swal.fire({
-        title: tr("pay.declined", "Payment Declined"),
-        text: response.error?.description || tr("pay.declinedText", "Transaction failed or was declined."),
-        icon: "error",
-        confirmButtonColor: "#ef4444"
-      })
+      showDeclined(response.error?.description)
     })
     rzp.open()
     if (orderId) {
@@ -773,6 +773,12 @@ export async function startPrintPurchase({ planId, planName, amountInRupees, pri
           settle(status.payment_id, { orderId, signature: "" })
           try { rzp.close() } catch (_) { /* already closed */ }
         }, 4000)
+      }, WATCH_MS, (status) => {
+        // Razorpay refuses the payment itself (e.g. this website is not registered with it). Its QR screen can stay open
+        // without saying so, and trying again there cannot work. Other failures can be retried in its window, so it stays.
+        if (settled || declinedShown || !/^payment blocked/i.test(status.failed_reason || "")) return
+        showDeclined(status.failed_reason)
+        try { rzp.close() } catch (_) { /* already closed */ }
       })
     }
     return true

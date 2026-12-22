@@ -16,7 +16,8 @@ $Port = 17777
 $AllowedOrigins = @(
   'http://localhost:3000', 'http://127.0.0.1:3000',
   'http://localhost:5173', 'http://127.0.0.1:5173',
-  'capacitor://localhost', 'http://localhost', 'https://localhost'
+  'capacitor://localhost', 'http://localhost', 'https://localhost',
+  'https://www.billqt.com', 'https://billqt.com'
 )
 $originsFile = Join-Path $PSScriptRoot 'allowed-origins.txt'
 if (Test-Path $originsFile) {

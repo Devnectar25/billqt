@@ -173,6 +173,8 @@
     "receiptDefaultsSub": "Customize how your bills look",
     "receiptTemplate": "Receipt Template",
     "templateHelper": "Layout loaded by default when creating bills",
+    "billMessage": "Message at the bottom of bills",
+    "billMessageHelper": "Leave it empty to use the template's own message.",
     "invoiceSequenceTitle": "Invoice Sequencing",
     "invoiceSequenceSub": "Set your invoice numbering format",
     "invoicePrefix": "Invoice Prefix",

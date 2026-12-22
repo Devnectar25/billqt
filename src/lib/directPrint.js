@@ -5,7 +5,7 @@ import { call, canPrintFree, getActivePlanDetails, syncUserQuota, getCurrentUser
 import { printReceiptElement, saveReceiptAsPdf } from "./printReceipt"
 import { claimPrint, releasePrint, printIdentity } from "./printClaim"
 import { reportPrint } from "./printReport"
-import { printOnBluetooth, printHelperStatus, printViaHelper } from "./printerService"
+import { printOnBluetooth, printHelperStatus, printViaHelper, printViaUsb } from "./printerService"
 
 const t = (key, fallback, values) => i18n.t(key, fallback, values)
 
@@ -69,20 +69,27 @@ export async function chargeAndPrint({ user, elementId, pageWidth = "80mm", onNe
   return true
 }
 
-// Cable printer with the BillQT Print Helper running on this PC (print-helper/ folder): the bill goes straight to the
-// printer with no print window, and the helper says it printed. null when the helper is not there or could not print
-// (then the normal print window is used).
+// Cable printer with no print window: the BillQT Print Helper running on this PC (print-helper/ folder), else the
+// USB receipt printer this browser was allowed to use (Find printer). Both say when it printed. null when neither
+// is there or could print (then the normal print window is used).
 export async function printWithHelper(receiptData, pageWidth) {
   const width = printWidthOf(pageWidth)
   if (!receiptData || width === "a4") return null
-  if (!(await printHelperStatus())) return null
-  try {
-    await printViaHelper(receiptData, { paper: width === "55mm" ? 58 : 80 })
-    return { printed: true }
-  } catch (err) {
-    console.warn("Print helper could not print, using the print window:", err)
-    return null
+  const paper = width === "55mm" ? 58 : 80
+  if (await printHelperStatus()) {
+    try {
+      await printViaHelper(receiptData, { paper })
+      return { printed: true }
+    } catch (err) {
+      console.warn("Print helper could not print, trying the USB printer:", err)
+    }
   }
+  try {
+    if (await printViaUsb(receiptData, { paper })) return { printed: true }
+  } catch (err) {
+    console.warn("USB printer could not print, using the print window:", err)
+  }
+  return null
 }
 
 // Credits as this device knows them; when it thinks there are none, the server is asked first (a plan may just have

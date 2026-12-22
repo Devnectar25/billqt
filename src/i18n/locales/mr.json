@@ -173,6 +173,8 @@
     "receiptDefaultsSub": "आपली बिले कशी दिसतील ते सानुकूलित करा",
     "receiptTemplate": "पावती टेम्प्लेट",
     "templateHelper": "बिले तयार करताना डीफॉल्टनुसार लोड केलेले लेआउट",
+    "billMessage": "बिलाच्या खालचा संदेश",
+    "billMessageHelper": "टेम्प्लेटचा स्वतःचा संदेश ठेवण्यासाठी हे रिकामे ठेवा.",
     "invoiceSequenceTitle": "इनव्हॉइस क्रमवारी",
     "invoiceSequenceSub": "आपले बिल क्रमांकन स्वरूप सेट करा",
     "invoicePrefix": "इनव्हॉइस प्रिफिक्स",

@@ -39,7 +39,8 @@ import {
   invalidateApiCache,
   resetSingleStoredTable,
   getTableDisplayName,
-  hasKhataBook
+  hasKhataBook,
+  receiptFooter
 } from "../../lib/utils"
 import { shopUsesGst, shopShowsGstOnBill, itemGstRate, menuItemRate, normalizeGstRate, gstSummary } from "../../lib/gst"
 import { BUILTIN_TEMPLATES } from "../Templates"
@@ -801,7 +802,7 @@ export function TableBilling({
         total,
         payment: paymentModeValue || "Cash",
         upiId: shopInfo?.upi_id || "",
-        footer: matched?.footer || shopInfo?.receipt_footer || "Thank you for visiting! Please come again."
+        ...receiptFooter(shopInfo, matched?.footer, "Thank you for visiting! Please come again.")
       }
     }
   }, [linesForPrint, shopInfo, table, subtotal, discountAmount, total, paymentMode, split, printedNumber, t, showGst, gstData])
